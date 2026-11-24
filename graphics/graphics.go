@@ -2,112 +2,112 @@ package graphics
 
 import (
 	"math"
+	"terminal_fps/game"
+
+	"terminal_fps/utilities"
 
 	"github.com/gdamore/tcell/v3"
 )
-
-/* Vec2f32 represents a x, y vector with float32 components*/
-type Vec2f32 struct {
-	x, y float32
-}
 
 /*
  * Player represents the player location and facing direction
  * - pos Vec2f : player location
  * - dir Vec2f : player facing direction
  */
-type Player struct {
-	pos, dir Vec2f32
+type Camera struct {
+	Pos, Dir utilities.Vec2f32
 }
 
-var ExampleMap = [64]bool{true, true, true, true, true, true, true, true,
-	true, false, true, false, false, false, false, true,
-	true, false, false, false, false, false, false, true,
-	true, false, true, false, false, true, false, true,
-	true, false, false, false, false, false, false, true,
-	true, false, false, false, false, false, false, true,
-	true, false, false, false, false, false, false, true,
-	true, true, true, true, true, true, true, true}
+type RenderSettings struct {
+	Fov int
+}
 
 /*
  * Raycast fills the framebuffer with the rendered scene
  * by performing 2D wolfenstein style raycasting
+ * Initial vector setting (before rot):
+ * | <- planeY + dir + pos
+ * |
+ * | - - - POS
+ * |
+ * | <- -PlaneY + dir + pos
  */
-func Raycast(loadedMap [64]bool, s tcell.Screen) {
+func Raycast(cam Camera, loadedMap game.GameMap, s tcell.Screen) {
+	const FOV = 90.0 * math.Pi / 180
+
 	var sx, sy int = s.Size() // screen size
 
-	var px, py float32 = 4, 3 //player pos
+	var playerPos = cam.Pos
+	var plane = utilities.Vec2f32{0, float32(math.Tan(FOV / 2.0))}
+	var lookDir = utilities.Vec2f32{-1, 0} // looking direction vec
 
-	var planeX, planeY float32 = 0, 0.66
+	for x := 0; x < sx; x++ {
+		/*
+			translate plane into -1 ... 1 range; so if we shoot left, plane is negative as wanted
+		*/
+		var cameraX = 2*float32(x)/float32(sx) - 1
 
-	var dx, dy float32 = -1, 0 //direction vec
+		var rayDir = utilities.Vec2f32{lookDir.X + plane.X*cameraX, lookDir.Y + plane.Y*cameraX}
+		var mapPos = utilities.Vec2i32{int32(playerPos.X), int32(playerPos.Y)}
 
-	for i := 0; i < sx; i++ {
-		var cameraX = 2*float32(i)/float32(sx) - 1
+		var sideDist utilities.Vec2f32
+		var deltaDist utilities.Vec2f32
 
-		var rayDirX = dx + planeX*cameraX
-		var rayDirY = dy + planeY*cameraX
-
-		var mapX, mapY = int(px), int(py)
-		var sDistX, sDistY float32
-
-		var deltaDistX, deltaDistY float32
-
-		if rayDirX == 0 {
-			deltaDistX = float32(1e30)
+		if rayDir.X == 0 {
+			deltaDist.X = float32(1e30)
 		} else {
-			deltaDistX = float32(math.Abs(1 / float64(rayDirX)))
+			deltaDist.X = float32(math.Abs(1 / float64(rayDir.X)))
 		}
 
-		if rayDirY == 0 {
-			deltaDistY = float32(1e30)
+		if rayDir.Y == 0 {
+			deltaDist.Y = float32(1e30)
 		} else {
-			deltaDistY = float32(math.Abs(1 / float64(rayDirY)))
+			deltaDist.Y = float32(math.Abs(1 / float64(rayDir.Y)))
 		}
 
 		var perpWallDist float32
 
-		var stepX, stepY int
+		var stepX, stepY int32
 
-		var hit = 0
-		var side int
+		var hit = false
+		var side int8
 
-		if rayDirX < 0 {
+		if rayDir.X < 0 {
 			stepX = -1
-			sDistX = (px - float32(mapX)) * deltaDistX
+			sideDist.X = (playerPos.X - float32(mapPos.X)) * deltaDist.X
 		} else {
 			stepX = 1
-			sDistX = (float32(mapX) + 1.0 - px) * deltaDistX
+			sideDist.X = (float32(mapPos.X) + 1.0 - playerPos.X) * deltaDist.X
 		}
 
-		if rayDirY < 0 {
+		if rayDir.Y < 0 {
 			stepY = -1
-			sDistY = (py - float32(mapY)) * deltaDistY
+			sideDist.Y = (playerPos.Y - float32(mapPos.Y)) * deltaDist.Y
 		} else {
 			stepY = 1
-			sDistY = (float32(mapY) + 1.0 - py) * deltaDistY
+			sideDist.Y = (float32(mapPos.Y) + 1.0 - playerPos.Y) * deltaDist.Y
 		}
 
-		for hit == 0 {
-			if sDistX < sDistY {
-				sDistX += deltaDistX
-				mapX += stepX
+		for !hit {
+			if sideDist.X < sideDist.Y {
+				sideDist.X += deltaDist.X
+				mapPos.X += stepX
 				side = 0
 			} else {
-				sDistY += deltaDistY
-				mapY += stepY
+				sideDist.Y += deltaDist.Y
+				mapPos.Y += stepY
 				side = 1
 			}
 
-			if loadedMap[mapY*8+mapX] {
-				hit = 1
+			if loadedMap.IsWall(mapPos.X, mapPos.Y) != 0 {
+				hit = true
 			}
 		}
 
 		if side == 0 {
-			perpWallDist = sDistX - deltaDistX
+			perpWallDist = sideDist.X - deltaDist.X
 		} else {
-			perpWallDist = sDistY - deltaDistY
+			perpWallDist = sideDist.Y - deltaDist.Y
 		}
 
 		var lineHeight = int(float32(sy) / perpWallDist)
@@ -123,8 +123,11 @@ func Raycast(loadedMap [64]bool, s tcell.Screen) {
 		}
 
 		var draw string
+
+		perpWallDist = float32(math.Abs(float64(perpWallDist)))
+
 		switch {
-		case perpWallDist > 0 && perpWallDist <= 1:
+		case perpWallDist >= 0 && perpWallDist <= 1:
 			draw = "o"
 		case perpWallDist > 1 && perpWallDist <= 2:
 			draw = "O"
@@ -135,9 +138,14 @@ func Raycast(loadedMap [64]bool, s tcell.Screen) {
 		}
 
 		for y := drawStart; y < drawEnd; y++ {
-			s.Put(i, y, draw, tcell.StyleDefault)
+			s.Put(x, y, draw, tcell.StyleDefault)
 		}
 	}
+}
+
+/*
+func magnitude(a utilities.Vec2f32) float32 {
+	return float32(math.Sqrt(float64(a.X*a.X + a.Y*a.Y)))
 }
 
 func addVec(a, b Vec2f32) Vec2f32 {
@@ -158,4 +166,4 @@ func rotateVec(v Vec2f32, w float32) Vec2f32 {
 	s := float32(math.Sin(a))
 
 	return Vec2f32{v.x*c - v.y*s, v.x*s + v.y*c}
-}
+}*/

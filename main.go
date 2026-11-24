@@ -2,7 +2,9 @@ package main
 
 import (
 	"log"
+	"terminal_fps/game"
 	"terminal_fps/graphics"
+	"terminal_fps/utilities"
 	"time"
 
 	"github.com/gdamore/tcell/v3"
@@ -62,6 +64,11 @@ func main() {
 	ticker := time.NewTicker(time.Second / 30)
 	defer ticker.Stop()
 
+	var cam = graphics.Camera{
+		Pos: utilities.Vec2f32{5, 4},
+		Dir: utilities.Vec2f32{0, 0},
+	}
+
 	for {
 		select {
 		case ev := <-s.EventQ():
@@ -70,12 +77,22 @@ func main() {
 				if e.Key() == tcell.KeyCtrlC || e.Key() == tcell.KeyEscape {
 					return
 				}
+				switch e.Str() {
+				case "w", "W":
+					cam.Pos.X++
+				case "s", "S":
+					cam.Pos.X--
+				case "d", "D":
+					cam.Pos.Y++
+				case "a", "A":
+					cam.Pos.Y--
+				}
 			case *tcell.EventResize:
 				s.Sync()
 			}
 		case <-ticker.C:
 			s.Clear()
-			graphics.Raycast(graphics.ExampleMap, s)
+			graphics.Raycast(cam, game.GetExampleMap(), s)
 			s.Show()
 		}
 	}
