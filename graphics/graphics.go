@@ -9,42 +9,32 @@ import (
 	"github.com/gdamore/tcell/v3"
 )
 
-/*
- * Player represents the player location and facing direction
- * - pos Vec2f : player location
- * - dir Vec2f : player facing direction
- */
-type Camera struct {
-	Pos, Dir utilities.Vec2f32
-}
-
 type RenderSettings struct {
 	Fov int
 }
 
-/*
- * Raycast fills the framebuffer with the rendered scene
- * by performing 2D wolfenstein style raycasting
- * Initial vector setting (before rot):
- * | <- planeY + dir + pos
- * |
- * | - - - POS
- * |
- * | <- -PlaneY + dir + pos
- */
+// Raycast fills the framebuffer with the rendered scene
+// by performing 2D wolfenstein style raycasting
+// Initial vector setting (before rot):
+// | <- planeY + dir + pos
+// |
+// | - - - POS
+// |
+// | <- -PlaneY + dir + pos
 func Raycast(cam Camera, loadedMap game.GameMap, s tcell.Screen) {
 	const FOV = 90.0 * math.Pi / 180
 
 	var sx, sy int = s.Size() // screen size
 
 	var playerPos = cam.Pos
-	var plane = utilities.Vec2f32{0, float32(math.Tan(FOV / 2.0))}
-	var lookDir = utilities.Vec2f32{-1, 0} // looking direction vec
+	var lookDir = cam.Dir
+	var t = float32(math.Tan(FOV / 2.0))
+
+	var plane = utilities.Vec2f32{-cam.Dir.Y * t, cam.Dir.X * t}
 
 	for x := 0; x < sx; x++ {
-		/*
-			translate plane into -1 ... 1 range; so if we shoot left, plane is negative as wanted
-		*/
+
+		// translate plane into -1 ... 1 range; so if we shoot left, plane is negative as wanted
 		var cameraX = 2*float32(x)/float32(sx) - 1
 
 		var rayDir = utilities.Vec2f32{lookDir.X + plane.X*cameraX, lookDir.Y + plane.Y*cameraX}
@@ -110,60 +100,44 @@ func Raycast(cam Camera, loadedMap game.GameMap, s tcell.Screen) {
 			perpWallDist = sideDist.Y - deltaDist.Y
 		}
 
+		if perpWallDist < 0.0001 {
+			perpWallDist = 0.0001
+		}
+
 		var lineHeight = int(float32(sy) / perpWallDist)
+		var drawChar string = getCharFromDistance(perpWallDist)
 
-		var drawStart int = -lineHeight/2 + sy/2
-		if drawStart < 0 {
-			drawStart = 0
-		}
-
-		var drawEnd int = lineHeight/2 + sy/2
-		if drawEnd >= sy {
-			drawEnd = sy - 1
-		}
-
-		var draw string
-
-		perpWallDist = float32(math.Abs(float64(perpWallDist)))
-
-		switch {
-		case perpWallDist >= 0 && perpWallDist <= 1:
-			draw = "o"
-		case perpWallDist > 1 && perpWallDist <= 2:
-			draw = "O"
-		case perpWallDist > 2 && perpWallDist <= 3:
-			draw = "&"
-		case perpWallDist > 3:
-			draw = "#"
-		}
-
-		for y := drawStart; y < drawEnd; y++ {
-			s.Put(x, y, draw, tcell.StyleDefault)
-		}
+		drawVerticalLine(lineHeight, drawChar, x, s)
 	}
 }
 
-/*
-func magnitude(a utilities.Vec2f32) float32 {
-	return float32(math.Sqrt(float64(a.X*a.X + a.Y*a.Y)))
+func drawVerticalLine(lineHeight int, drawChar string, x int, s tcell.Screen) {
+	var _, sy int = s.Size()
+
+	var drawStart int = -lineHeight/2 + sy/2
+	if drawStart < 0 {
+		drawStart = 0
+	}
+
+	var drawEnd int = lineHeight/2 + sy/2
+	if drawEnd > sy {
+		drawEnd = sy
+	}
+
+	for y := drawStart; y < drawEnd; y++ {
+		s.Put(x, y, drawChar, tcell.StyleDefault)
+	}
 }
 
-func addVec(a, b Vec2f32) Vec2f32 {
-	return Vec2f32{a.x + b.x, a.y + b.y}
+func getCharFromDistance(perpWallDist float32) string {
+	switch {
+	case perpWallDist >= 0 && perpWallDist <= 1:
+		return "o"
+	case perpWallDist > 1 && perpWallDist <= 2:
+		return "O"
+	case perpWallDist > 2 && perpWallDist <= 3:
+		return "&"
+	default:
+		return "#"
+	}
 }
-
-func subVec(a, b Vec2f32) Vec2f32 {
-	return Vec2f32{a.x - b.x, a.y - b.y}
-}
-
-func dotProduct(a, b Vec2f32) float32 {
-	return a.x*b.x + a.y*b.y
-}
-
-func rotateVec(v Vec2f32, w float32) Vec2f32 {
-	a := float64(w)
-	c := float32(math.Cos(a))
-	s := float32(math.Sin(a))
-
-	return Vec2f32{v.x*c - v.y*s, v.x*s + v.y*c}
-}*/

@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"math"
 	"terminal_fps/game"
 	"terminal_fps/graphics"
 	"terminal_fps/utilities"
@@ -30,14 +31,16 @@ menu, shooting, health
 implement networking, connect to other players, matchmaking (?)
 
 MILESTONES:
-[ ] Render a 3D-looking room
-[ ] Walk around the room
-[ ] Navigate a complete map
+[50%] Render a 3D-looking room
+[100%] Walk around the room
+[50%] Navigate a complete map
 [ ] Shoot and hit targets
 [ ] Complete a playable match
 [ ] Connect two players
 [ ] Play a multiplayer match
 */
+
+const rotSpeed float32 = math.Pi * 0.1
 
 func main() {
 	// Setup tcell
@@ -64,9 +67,10 @@ func main() {
 	ticker := time.NewTicker(time.Second / 30)
 	defer ticker.Stop()
 
+	var loadedMap game.GameMap = game.GetExampleMap()
 	var cam = graphics.Camera{
 		Pos: utilities.Vec2f32{5, 4},
-		Dir: utilities.Vec2f32{0, 0},
+		Dir: utilities.Vec2f32{-1, 0},
 	}
 
 	for {
@@ -79,20 +83,24 @@ func main() {
 				}
 				switch e.Str() {
 				case "w", "W":
-					cam.Pos.X++
+					cam = cam.Move(loadedMap, graphics.FORWARD)
 				case "s", "S":
-					cam.Pos.X--
+					cam = cam.Move(loadedMap, graphics.BACKWARD)
 				case "d", "D":
-					cam.Pos.Y++
+					cam = cam.Move(loadedMap, graphics.RIGHT)
 				case "a", "A":
-					cam.Pos.Y--
+					cam = cam.Move(loadedMap, graphics.LEFT)
+				case "q", "Q":
+					cam.Dir = cam.Dir.Rotate(-rotSpeed)
+				case "e", "E":
+					cam.Dir = cam.Dir.Rotate(rotSpeed)
 				}
 			case *tcell.EventResize:
 				s.Sync()
 			}
 		case <-ticker.C:
 			s.Clear()
-			graphics.Raycast(cam, game.GetExampleMap(), s)
+			graphics.Raycast(cam, loadedMap, s)
 			s.Show()
 		}
 	}
