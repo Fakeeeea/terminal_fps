@@ -7,20 +7,23 @@ import (
 	"terminal_fps/utilities"
 
 	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 )
 
-type RenderSettings struct {
-	Fov int
-}
+const (
+	shadeLevels   = 8 // distinct brightness steps
+	minBrightness = 0.12
+)
+
+var (
+	blockStr   = string(tcell.RuneBlock)
+	emptyStr   = " "
+	ceilStyle  = tcell.StyleDefault.Background(color.NewRGBColor(20, 20, 30))
+	floorStyle = tcell.StyleDefault.Background(color.NewRGBColor(45, 40, 35))
+)
 
 // Raycast fills the framebuffer with the rendered scene
 // by performing 2D wolfenstein style raycasting
-// Initial vector setting (before rot):
-// | <- planeY + dir + pos
-// |
-// | - - - POS
-// |
-// | <- -PlaneY + dir + pos
 func Raycast(cam Camera, loadedMap game.GameMap, s tcell.Screen) {
 	const FOV = 90.0 * math.Pi / 180
 
@@ -59,7 +62,7 @@ func Raycast(cam Camera, loadedMap game.GameMap, s tcell.Screen) {
 
 		var stepX, stepY int32
 
-		var hit = false
+		var hit game.Tile = 0
 		var side int8
 
 		if rayDir.X < 0 {
@@ -78,7 +81,7 @@ func Raycast(cam Camera, loadedMap game.GameMap, s tcell.Screen) {
 			sideDist.Y = (float32(mapPos.Y) + 1.0 - playerPos.Y) * deltaDist.Y
 		}
 
-		for !hit {
+		for hit <= 0 {
 			if sideDist.X < sideDist.Y {
 				sideDist.X += deltaDist.X
 				mapPos.X += stepX
@@ -89,9 +92,7 @@ func Raycast(cam Camera, loadedMap game.GameMap, s tcell.Screen) {
 				side = 1
 			}
 
-			if loadedMap.IsWall(mapPos.X, mapPos.Y) != 0 {
-				hit = true
-			}
+			hit = loadedMap.GetTile(mapPos.X, mapPos.Y)
 		}
 
 		if side == 0 {
@@ -105,13 +106,13 @@ func Raycast(cam Camera, loadedMap game.GameMap, s tcell.Screen) {
 		}
 
 		var lineHeight = int(float32(sy) / perpWallDist)
-		var drawChar string = getCharFromDistance(perpWallDist)
+		var wallStyle = tcell.StyleDefault.Foreground(getColorFromDist(hit, perpWallDist))
 
-		drawVerticalLine(lineHeight, drawChar, x, s)
+		drawVerticalLine(lineHeight, wallStyle, x, s)
 	}
 }
 
-func drawVerticalLine(lineHeight int, drawChar string, x int, s tcell.Screen) {
+func drawVerticalLine(lineHeight int, wallStyle tcell.Style, x int, s tcell.Screen) {
 	var _, sy int = s.Size()
 
 	var drawStart int = -lineHeight/2 + sy/2
@@ -124,20 +125,55 @@ func drawVerticalLine(lineHeight int, drawChar string, x int, s tcell.Screen) {
 		drawEnd = sy
 	}
 
+	for y := 0; y < drawStart; y++ {
+		s.Put(x, y, emptyStr, ceilStyle)
+	}
 	for y := drawStart; y < drawEnd; y++ {
-		s.Put(x, y, drawChar, tcell.StyleDefault)
+		s.Put(x, y, blockStr, wallStyle)
+	}
+	for y := drawEnd; y < sy; y++ {
+		s.Put(x, y, emptyStr, floorStyle)
 	}
 }
 
-func getCharFromDistance(perpWallDist float32) string {
-	switch {
-	case perpWallDist >= 0 && perpWallDist <= 1:
-		return "o"
-	case perpWallDist > 1 && perpWallDist <= 2:
-		return "O"
-	case perpWallDist > 2 && perpWallDist <= 3:
-		return "&"
-	default:
-		return "#"
+func getColorFromDist(tile game.Tile, dist float32) tcell.Color {
+	var r, g, b float32
+	switch tile {
+	case game.WALL_GREY:
+		r = 150
+		g = 150
+		b = 150
+	case game.WALL_RED:
+		r = 255
+		g = 0
+		b = 0
+	case game.WALL_GREEN:
+		r = 0
+		g = 255
+		b = 0
+	case game.WALL_BLUE:
+		r = 0
+		g = 0
+		b = 255
+	case 5:
+		r = 0
+		g = 255
+		b = 255
+	case 6:
+		r = 255
+		g = 0
+		b = 255
 	}
+
+	brightness := 1 / dist
+	if brightness > 1 {
+		brightness = 1
+	}
+	if brightness < minBrightness {
+		brightness = minBrightness
+	}
+
+	brightness = float32(math.Round(float64(brightness*shadeLevels))) / shadeLevels
+
+	return color.NewRGBColor(int32(r*brightness), int32(g*brightness), int32(b*brightness))
 }

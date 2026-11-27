@@ -39,7 +39,7 @@ func (c Camera) Move(m game.GameMap, d Direction) Camera {
 		newPos = utilities.Add(c.Pos, c.Dir.Rotate(float32(-math.Pi/2)))
 	}
 
-	if m.IsWall(int32(newPos.X), int32(newPos.Y)) == 0 {
+	if m.GetTile(int32(newPos.X), int32(newPos.Y)) == 0 {
 		c.Pos = newPos
 	}
 

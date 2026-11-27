@@ -21,20 +21,21 @@ terminal fps; raycasted map.
 
 -step 2:
 implement core engine logic:
-camera, player, map, rendering
+camera, map, rendering
 
 -step 3:
 implement secondary engine logic:
-menu, shooting, health
+maze generation, menu
 
 -step 4:
-implement networking, connect to other players, matchmaking (?)
+implement networking, connect to other players (pvp?), matchmaking (?)
 
 MILESTONES:
-[50%] Render a 3D-looking room
+[100%] Render a 3D-looking room
 [100%] Walk around the room
-[50%] Navigate a complete map
-[ ] Shoot and hit targets
+[75%] Navigate a complete map
+[ ] Set game finish
+[ ] Generate mazes on the go
 [ ] Complete a playable match
 [ ] Connect two players
 [ ] Play a multiplayer match
