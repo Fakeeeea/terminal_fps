@@ -25,21 +25,23 @@ const (
 
 // Move moves the camera into direction d based on it's Dir vector. If the
 // new position is inside a wall, movement does not happen.
-func (c Camera) Move(m game.GameMap, d Direction) Camera {
+func (c Camera) Move(m game.Map, d Direction) Camera {
 	var newPos utilities.Vec2f32
+
+	var amount utilities.Vec2f32 = c.Dir.ScalarMult(0.25);
 
 	switch d {
 	case FORWARD:
-		newPos = utilities.Add(c.Pos, c.Dir)
+		newPos = utilities.Add(c.Pos, amount)
 	case BACKWARD:
-		newPos = utilities.Sub(c.Pos, c.Dir)
+		newPos = utilities.Sub(c.Pos, amount)
 	case RIGHT:
-		newPos = utilities.Add(c.Pos, c.Dir.Rotate(float32(math.Pi/2)))
+		newPos = utilities.Add(c.Pos, amount.Rotate(float32(math.Pi/2)))
 	case LEFT:
-		newPos = utilities.Add(c.Pos, c.Dir.Rotate(float32(-math.Pi/2)))
+		newPos = utilities.Add(c.Pos, amount.Rotate(float32(-math.Pi/2)))
 	}
 
-	if m.GetTile(int32(newPos.X), int32(newPos.Y)) == 0 {
+	if m.IsWalkable(utilities.V2f32toV2i32(newPos)) {
 		c.Pos = newPos
 	}
 

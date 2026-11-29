@@ -44,6 +44,8 @@ MILESTONES:
 const rotSpeed float32 = math.Pi * 0.1
 
 func main() {
+	//exmap := game.GenerateMap(utilities.Vec2i32{7, 7})
+	//exmap.H++
 	// Setup tcell
 	s, err := tcell.NewScreen()
 	if err != nil {
@@ -68,9 +70,10 @@ func main() {
 	ticker := time.NewTicker(time.Second / 30)
 	defer ticker.Stop()
 
-	var loadedMap game.GameMap = game.GetExampleMap()
+	var mapSize utilities.Vec2i32 = utilities.Vec2i32{31, 31}
+	var loadedMap game.Map = game.GenerateMap(mapSize)
 	var cam = graphics.Camera{
-		Pos: utilities.Vec2f32{5, 4},
+		Pos: utilities.Vec2f32{1, 1},
 		Dir: utilities.Vec2f32{-1, 0},
 	}
 

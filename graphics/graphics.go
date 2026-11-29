@@ -24,7 +24,7 @@ var (
 
 // Raycast fills the framebuffer with the rendered scene
 // by performing 2D wolfenstein style raycasting
-func Raycast(cam Camera, loadedMap game.GameMap, s tcell.Screen) {
+func Raycast(cam Camera, loadedMap game.Map, s tcell.Screen) {
 	const FOV = 90.0 * math.Pi / 180
 
 	var sx, sy int = s.Size() // screen size
@@ -41,7 +41,7 @@ func Raycast(cam Camera, loadedMap game.GameMap, s tcell.Screen) {
 		var cameraX = 2*float32(x)/float32(sx) - 1
 
 		var rayDir = utilities.Vec2f32{lookDir.X + plane.X*cameraX, lookDir.Y + plane.Y*cameraX}
-		var mapPos = utilities.Vec2i32{int32(playerPos.X), int32(playerPos.Y)}
+		var mapPos = utilities.V2f32toV2i32(playerPos)
 
 		var sideDist utilities.Vec2f32
 		var deltaDist utilities.Vec2f32
@@ -92,7 +92,7 @@ func Raycast(cam Camera, loadedMap game.GameMap, s tcell.Screen) {
 				side = 1
 			}
 
-			hit = loadedMap.GetTile(mapPos.X, mapPos.Y)
+			hit = loadedMap.GetTile(mapPos)
 		}
 
 		if side == 0 {
@@ -155,13 +155,13 @@ func getColorFromDist(tile game.Tile, dist float32) tcell.Color {
 		r = 0
 		g = 0
 		b = 255
-	case 5:
-		r = 0
-		g = 255
-		b = 255
-	case 6:
+	case game.TILE_END:
 		r = 255
-		g = 0
+		g = 255
+		b = 0
+	default:
+		r = 255
+		g = 255
 		b = 255
 	}
 

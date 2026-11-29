@@ -1,2 +1,2 @@
-# terminal_ssh
-Terminal fps game
+# maze_ssh
+ssh maze traveling game

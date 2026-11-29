@@ -1,5 +1,11 @@
 package game
 
+import (
+	"fmt"
+	"math/rand/v2"
+	"terminal_fps/utilities"
+)
+
 type Tile int8
 
 // Different types of tiles
@@ -10,53 +16,164 @@ const (
 	WALL_BLUE
 	WALL_GREEN
 	TILE_END
+	TILE_VISITED
 )
 
-// GameMap represents a map as a collection of tiles of size W * H
-type GameMap struct {
+// Map represents a map as a collection of tiles of size W * H
+type Map struct {
 	W, H  int32
 	Tiles []Tile
 }
 
-// GetTile checks whenever a map's tile is solid or not. If the check happens outside the
-// map region, WALL_GREY is returned.
-func (m GameMap) GetTile(x, y int32) Tile {
-	if x < 0 || x >= m.W || y < 0 || y >= m.H {
+// GetTile returns the map's tile at p. Returns 1 if outside bounds
+func (m *Map) GetTile(p utilities.Vec2i32) Tile {
+	if p.X < 0 || p.X >= m.W || p.Y < 0 || p.Y >= m.H {
 		return 1
 	}
-	return m.Tiles[y*m.W+x]
+	return m.Tiles[p.Y*m.W+p.X]
+}
+
+// IsWalkable checks whenever a map's tile is walkable. Returns false if out of bounds
+func (m *Map) IsWalkable(p utilities.Vec2i32) bool {
+	var tile Tile = m.GetTile(p)
+
+	if tile == AIR || tile == TILE_END {
+		return true
+	}
+
+	return false
+}
+
+// SetTile changes the map's tile at p to t
+func (m *Map) SetTile(p utilities.Vec2i32, t Tile) {
+	m.Tiles[p.Y*m.W+p.X] = t
 }
 
 // IsEnd checks whenever a map's tile is the end tile or not.
-func (m GameMap) IsEnd(x, y int32) bool {
-	if x < 0 || x >= m.W || y < 0 || y >= m.H {
-		return false
+func (m *Map) IsEnd(p utilities.Vec2i32) bool {
+	var tile Tile = m.GetTile(p)
+	if tile == TILE_END {
+		return true
 	}
-	return m.Tiles[y*m.W+x] == TILE_END
+	return false
 }
 
 // GetExampleMap returns an example 8x8 map
-func GetExampleMap() GameMap {
-	return GameMap{
+func GetExampleMap() Map {
+	return Map{
 		W: 16,
 		H: 16,
 		Tiles: []Tile{
 			1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 			1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1,
-			1, 0, 2, 0, 0, 3, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1,
+			1, 0, 2, 0, 0, 2, 0, 1, 1, 0, 0, 5, 0, 0, 0, 1,
 			1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1,
 			1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1,
-			1, 0, 4, 0, 0, 5, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1,
+			1, 0, 3, 0, 0, 3, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1,
 			1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1,
 			1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1,
 			1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1,
 			1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1,
-			1, 0, 2, 0, 0, 3, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1,
+			1, 0, 2, 0, 0, 2, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1,
 			1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1,
 			1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
-			1, 0, 4, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+			1, 0, 3, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
 			1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1,
 			1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1,
 		},
+	}
+}
+
+// GenerateMap generates a Map of size s
+func GenerateMap(s utilities.Vec2i32) Map {
+	if s.X%2 == 0 {
+		s.X++
+	}
+	if s.Y%2 == 0 {
+		s.Y++
+	}
+
+	var out Map = Map{
+		W:     s.X,
+		H:     s.Y,
+		Tiles: make([]Tile, s.X*s.Y),
+	}
+
+	out.initEmptyMap()
+
+	var start utilities.Vec2i32 = utilities.Vec2i32{1, 1}
+	out.carvePassageFrom(start)
+	out.genCleanup()
+
+	//out.printMap()
+	//time.Sleep(20000000000)
+
+	return out
+}
+
+// initEmptyMap sets up a grid like structure inside of map, creating "air pockets" inside walls
+func (m *Map) initEmptyMap() {
+	//Outer walls
+	for y := int32(0); y < m.H; y++ {
+		for x := int32(0); x < m.W; x++ {
+
+			var currentTile utilities.Vec2i32 = utilities.Vec2i32{x, y}
+
+			if x == 0 || x == m.W-1 || y == 0 || x == m.H-1 { // Outer walls
+				m.SetTile(currentTile, WALL_GREY)
+			} else if x%2 == 0 || y%2 == 0 { // Inner walls
+				m.SetTile(currentTile, WALL_GREY)
+			} else {
+				m.SetTile(currentTile, AIR)
+			}
+		}
+	}
+}
+
+func (m *Map) carvePassageFrom(p utilities.Vec2i32) {
+	// Note how dir movement is actually 2 steps; to go from one air pocket to the other.
+	var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
+		{0, 2},
+		{2, 0},
+		{0, -2},
+		{-2, 0}}
+
+	rand.Shuffle(len(dirs), func(i, j int) {
+		dirs[i], dirs[j] = dirs[j], dirs[i]
+	})
+
+	for i := 0; i < 4; i++ {
+		var newPos utilities.Vec2i32 = utilities.Add(p, dirs[i])
+		var wallToCarve utilities.Vec2i32 = utilities.Add(p, dirs[i].ScalarDiv(2))
+
+		if m.IsWalkable(newPos) {
+			m.SetTile(newPos, TILE_VISITED)
+			m.SetTile(wallToCarve, TILE_VISITED)
+			m.carvePassageFrom(newPos)
+		}
+	}
+}
+
+// printMap prints the map to terminal
+func (m *Map) printMap() {
+	for y := int32(0); y < m.H; y++ {
+		for x := int32(0); x < m.W; x++ {
+
+			var currentTile utilities.Vec2i32 = utilities.Vec2i32{x, y}
+			fmt.Print(m.GetTile(currentTile))
+		}
+		fmt.Print("\n")
+	}
+}
+
+// genCleanup removes the TILE_VISITED left off by the generation algorithm
+func (m *Map) genCleanup() {
+	for y := int32(0); y < m.H; y++ {
+		for x := int32(0); x < m.W; x++ {
+			var currentTile utilities.Vec2i32 = utilities.Vec2i32{x, y}
+			if m.GetTile(currentTile) == TILE_VISITED {
+				m.SetTile(currentTile, AIR)
+			}
+		}
 	}
 }
