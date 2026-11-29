@@ -101,12 +101,13 @@ func GenerateMap(s utilities.Vec2i32) Map {
 
 	out.initEmptyMap()
 
-	var start utilities.Vec2i32 = utilities.Vec2i32{1, 1}
-	out.carvePassageFrom(start)
+	var start utilities.Vec2i32 = utilities.Vec2i32{-1, 1}
+	var _, maxPos = out.carvePassageFrom(start)
 	out.genCleanup()
 
-	//out.printMap()
-	//time.Sleep(20000000000)
+	out.SetTile(maxPos, TILE_END)
+
+	out.printMap()
 
 	return out
 }
@@ -119,7 +120,7 @@ func (m *Map) initEmptyMap() {
 
 			var currentTile utilities.Vec2i32 = utilities.Vec2i32{x, y}
 
-			if x == 0 || x == m.W-1 || y == 0 || x == m.H-1 { // Outer walls
+			if x == 0 || x == m.W-1 || y == 0 || y == m.H-1 { // Outer walls
 				m.SetTile(currentTile, WALL_GREY)
 			} else if x%2 == 0 || y%2 == 0 { // Inner walls
 				m.SetTile(currentTile, WALL_GREY)
@@ -130,7 +131,12 @@ func (m *Map) initEmptyMap() {
 	}
 }
 
-func (m *Map) carvePassageFrom(p utilities.Vec2i32) {
+// carvePassageFrom tries to move randomly in all directions, if the
+// movement is possible, the function is recursively called on the
+// next position, and the map is carved and replaced with TILE_VISITED
+// keeps track of biggest distance from start point. Returns, together with
+// the longest distance, the position of the longest distance tile.
+func (m *Map) carvePassageFrom(p utilities.Vec2i32) (int32, utilities.Vec2i32) {
 	// Note how dir movement is actually 2 steps; to go from one air pocket to the other.
 	var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
 		{0, 2},
@@ -142,16 +148,29 @@ func (m *Map) carvePassageFrom(p utilities.Vec2i32) {
 		dirs[i], dirs[j] = dirs[j], dirs[i]
 	})
 
+	var maxTraveled int32 = 0
+	var maxPos utilities.Vec2i32 = p
+
 	for i := 0; i < 4; i++ {
 		var newPos utilities.Vec2i32 = utilities.Add(p, dirs[i])
 		var wallToCarve utilities.Vec2i32 = utilities.Add(p, dirs[i].ScalarDiv(2))
+		var lastTraveled int32 = 0
+		var lastPos utilities.Vec2i32 = p
 
 		if m.IsWalkable(newPos) {
 			m.SetTile(newPos, TILE_VISITED)
 			m.SetTile(wallToCarve, TILE_VISITED)
-			m.carvePassageFrom(newPos)
+			lastTraveled, lastPos = m.carvePassageFrom(newPos)
+			lastTraveled += 2
+		}
+
+		if lastTraveled > maxTraveled {
+			maxTraveled = lastTraveled
+			maxPos = lastPos
 		}
 	}
+
+	return maxTraveled, maxPos
 }
 
 // printMap prints the map to terminal

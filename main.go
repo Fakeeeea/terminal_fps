@@ -44,8 +44,6 @@ MILESTONES:
 const rotSpeed float32 = math.Pi * 0.1
 
 func main() {
-	//exmap := game.GenerateMap(utilities.Vec2i32{7, 7})
-	//exmap.H++
 	// Setup tcell
 	s, err := tcell.NewScreen()
 	if err != nil {
