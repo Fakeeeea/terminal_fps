@@ -24,7 +24,7 @@ var (
 
 // Raycast fills the framebuffer with the rendered scene
 // by performing 2D wolfenstein style raycasting
-func Raycast(cam Camera, loadedMap game.Map, s tcell.Screen) {
+func Raycast(cam game.Player, loadedMap game.Map, s tcell.Screen) {
 	const FOV = 90.0 * math.Pi / 180
 
 	var sx, sy int = s.Size() // screen size

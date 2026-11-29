@@ -32,16 +32,16 @@ implement networking, connect to other players (pvp?), matchmaking (?)
 
 MILESTONES:
 [100%] Render a 3D-looking room
-[100%] Walk around the room
-[75%] Navigate a complete map
-[ ] Set game finish
-[ ] Generate mazes on the go
+[90%] Walk around the room
+[100%] Navigate a complete map
+[50%] Set game finish
+[50%] Generate mazes on the go
 [ ] Complete a playable match
 [ ] Connect two players
 [ ] Play a multiplayer match
 */
 
-const rotSpeed float32 = math.Pi * 0.1
+const rotSpeed float32 = math.Pi * 0.125
 
 func main() {
 	// Setup tcell
@@ -70,9 +70,9 @@ func main() {
 
 	var mapSize utilities.Vec2i32 = utilities.Vec2i32{31, 31}
 	var loadedMap game.Map = game.GenerateMap(mapSize)
-	var cam = graphics.Camera{
-		Pos: utilities.Vec2f32{1, 1},
-		Dir: utilities.Vec2f32{-1, 0},
+	var player = game.Player{
+		Pos: utilities.Vec2f32{1.5, 1.5},
+		Dir: utilities.Vec2f32{1, 0},
 	}
 
 	for {
@@ -85,24 +85,26 @@ func main() {
 				}
 				switch e.Str() {
 				case "w", "W":
-					cam = cam.Move(loadedMap, graphics.FORWARD)
+					player.Press(game.FORWARD)
 				case "s", "S":
-					cam = cam.Move(loadedMap, graphics.BACKWARD)
+					player.Press(game.BACKWARD)
 				case "d", "D":
-					cam = cam.Move(loadedMap, graphics.RIGHT)
+					player.Press(game.RIGHT)
 				case "a", "A":
-					cam = cam.Move(loadedMap, graphics.LEFT)
+					player.Press(game.LEFT)
 				case "q", "Q":
-					cam.Dir = cam.Dir.Rotate(-rotSpeed)
+					player.Dir = player.Dir.Rotate(-rotSpeed)
 				case "e", "E":
-					cam.Dir = cam.Dir.Rotate(rotSpeed)
+					player.Dir = player.Dir.Rotate(rotSpeed)
 				}
 			case *tcell.EventResize:
 				s.Sync()
 			}
 		case <-ticker.C:
+			player.Update(&loadedMap)
+
 			s.Clear()
-			graphics.Raycast(cam, loadedMap, s)
+			graphics.Raycast(player, loadedMap, s)
 			s.Show()
 		}
 	}
