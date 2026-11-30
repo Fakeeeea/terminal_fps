@@ -1,179 +1,83 @@
 package graphics
 
 import (
-	"math"
-	"terminal_fps/game"
-
 	"terminal_fps/utilities"
 
 	"github.com/gdamore/tcell/v3"
-	"github.com/gdamore/tcell/v3/color"
-)
-
-const (
-	shadeLevels   = 8 // distinct brightness steps
-	minBrightness = 0.12
 )
 
 var (
-	blockStr   = string(tcell.RuneBlock)
-	emptyStr   = " "
-	ceilStyle  = tcell.StyleDefault.Background(color.NewRGBColor(20, 20, 30))
-	floorStyle = tcell.StyleDefault.Background(color.NewRGBColor(45, 40, 35))
+	blockStr = string(tcell.RuneBlock)
+	emptyStr = " "
 )
 
-// Raycast fills the framebuffer with the rendered scene
-// by performing 2D wolfenstein style raycasting
-func Raycast(cam game.Player, loadedMap game.Map, s tcell.Screen) {
-	const FOV = 90.0 * math.Pi / 180
+// Pane is a section of the screen
+// title string : title, if there is one, of the pane
+// size utilities.Vec2i32 : size of the pane
+// pos utilities.Vec2i32 : top-left corner of the pane relative to the screen
+// screenSize utilities.Vec2i32 : keeps track of screen size
+// screen tcell.Screen : screen the pane is a section of
+type Pane struct {
+	title                 string
+	size, pos, screenSize utilities.Vec2i32
+	screen                tcell.Screen
+}
 
-	var sx, sy int = s.Size() // screen size
+// NewPane returns a new pane with the given parameters set.
+func NewPane(t string, sz, pos utilities.Vec2i32, sc tcell.Screen) Pane {
+	var x, y = sc.Size()
+	var screenSize = utilities.Vec2i32{int32(x), int32(y)}
+	return Pane{t, sz, pos, screenSize, sc}
+}
 
-	var playerPos = cam.Pos
-	var lookDir = cam.Dir
-	var t = float32(math.Tan(FOV / 2.0))
+// ContentSize returns the size of the content of the Pane
+// Note that borders take away 2 units
+func (p *Pane) ContentSize() utilities.Vec2i32 {
+	return utilities.Vec2i32{p.size.X - 2, p.size.Y - 2}
+}
 
-	var plane = utilities.Vec2f32{-cam.Dir.Y * t, cam.Dir.X * t}
+// HandleResize handles a screen resize, scaling and moving the pane accordingly.
+func (p *Pane) HandleResize(utilities.Vec2i32) {
+	
+}
 
-	for x := 0; x < sx; x++ {
+// DrawBorders draws a Pane title (if any) and borders
+func (p *Pane) DrawBorders() {
+	const DIST_FROM_UL = 3
 
-		// translate plane into -1 ... 1 range; so if we shoot left, plane is negative as wanted
-		var cameraX = 2*float32(x)/float32(sx) - 1
+	// Horizontal lines, title
+	for y := int32(0); y < p.size.Y; y += p.size.Y - 1 {
+		for x := int32(0); x < p.size.X; x++ {
 
-		var rayDir = utilities.Vec2f32{lookDir.X + plane.X*cameraX, lookDir.Y + plane.Y*cameraX}
-		var mapPos = utilities.V2f32toV2i32(playerPos)
+			var char int32 = tcell.RuneHLine
 
-		var sideDist utilities.Vec2f32
-		var deltaDist utilities.Vec2f32
-
-		if rayDir.X == 0 {
-			deltaDist.X = float32(1e30)
-		} else {
-			deltaDist.X = float32(math.Abs(1 / float64(rayDir.X)))
-		}
-
-		if rayDir.Y == 0 {
-			deltaDist.Y = float32(1e30)
-		} else {
-			deltaDist.Y = float32(math.Abs(1 / float64(rayDir.Y)))
-		}
-
-		var perpWallDist float32
-
-		var stepX, stepY int32
-
-		var hit game.Tile = 0
-		var side int8
-
-		if rayDir.X < 0 {
-			stepX = -1
-			sideDist.X = (playerPos.X - float32(mapPos.X)) * deltaDist.X
-		} else {
-			stepX = 1
-			sideDist.X = (float32(mapPos.X) + 1.0 - playerPos.X) * deltaDist.X
-		}
-
-		if rayDir.Y < 0 {
-			stepY = -1
-			sideDist.Y = (playerPos.Y - float32(mapPos.Y)) * deltaDist.Y
-		} else {
-			stepY = 1
-			sideDist.Y = (float32(mapPos.Y) + 1.0 - playerPos.Y) * deltaDist.Y
-		}
-
-		for hit <= 0 {
-			if sideDist.X < sideDist.Y {
-				sideDist.X += deltaDist.X
-				mapPos.X += stepX
-				side = 0
-			} else {
-				sideDist.Y += deltaDist.Y
-				mapPos.Y += stepY
-				side = 1
+			if x == 0 {
+				if y == 0 {
+					char = tcell.RuneULCorner
+				} else {
+					char = tcell.RuneLLCorner
+				}
+			} else if x == p.size.X-1 {
+				if y == 0 {
+					char = tcell.RuneURCorner
+				} else {
+					char = tcell.RuneLRCorner
+				}
+			} else if x >= DIST_FROM_UL && (x-DIST_FROM_UL) < int32(len(p.title)) && y == 0 {
+				char = int32(p.title[x-DIST_FROM_UL])
 			}
 
-			hit = loadedMap.GetTile(mapPos)
+			p.screen.Put(int(x), int(y), string(char), tcell.StyleDefault)
 		}
+	}
 
-		if side == 0 {
-			perpWallDist = sideDist.X - deltaDist.X
-		} else {
-			perpWallDist = sideDist.Y - deltaDist.Y
+	// Vertical lines
+	for y := int32(1); y < p.size.Y-1; y++ {
+		for x := int32(0); x < p.size.X; x += p.size.X - 1 {
+
+			var char int32 = tcell.RuneVLine
+
+			p.screen.Put(int(x), int(y), string(char), tcell.StyleDefault)
 		}
-
-		if perpWallDist < 0.0001 {
-			perpWallDist = 0.0001
-		}
-
-		var lineHeight = int(float32(sy) / perpWallDist)
-		var wallStyle = tcell.StyleDefault.Foreground(getColorFromDist(hit, perpWallDist))
-
-		drawVerticalLine(lineHeight, wallStyle, x, s)
 	}
-}
-
-func drawVerticalLine(lineHeight int, wallStyle tcell.Style, x int, s tcell.Screen) {
-	var _, sy int = s.Size()
-
-	var drawStart int = -lineHeight/2 + sy/2
-	if drawStart < 0 {
-		drawStart = 0
-	}
-
-	var drawEnd int = lineHeight/2 + sy/2
-	if drawEnd > sy {
-		drawEnd = sy
-	}
-
-	for y := 0; y < drawStart; y++ {
-		s.Put(x, y, emptyStr, ceilStyle)
-	}
-	for y := drawStart; y < drawEnd; y++ {
-		s.Put(x, y, blockStr, wallStyle)
-	}
-	for y := drawEnd; y < sy; y++ {
-		s.Put(x, y, emptyStr, floorStyle)
-	}
-}
-
-func getColorFromDist(tile game.Tile, dist float32) tcell.Color {
-	var r, g, b float32
-	switch tile {
-	case game.WALL_GREY:
-		r = 150
-		g = 150
-		b = 150
-	case game.WALL_RED:
-		r = 255
-		g = 0
-		b = 0
-	case game.WALL_GREEN:
-		r = 0
-		g = 255
-		b = 0
-	case game.WALL_BLUE:
-		r = 0
-		g = 0
-		b = 255
-	case game.TILE_END:
-		r = 255
-		g = 255
-		b = 0
-	default:
-		r = 255
-		g = 255
-		b = 255
-	}
-
-	brightness := 1 / dist
-	if brightness > 1 {
-		brightness = 1
-	}
-	if brightness < minBrightness {
-		brightness = minBrightness
-	}
-
-	brightness = float32(math.Round(float64(brightness*shadeLevels))) / shadeLevels
-
-	return color.NewRGBColor(int32(r*brightness), int32(g*brightness), int32(b*brightness))
 }

@@ -75,6 +75,11 @@ func main() {
 		Dir: utilities.Vec2f32{1, 0},
 	}
 
+	var x, y = s.Size()
+	var x32 = int32(x)
+	var y32 = int32(y)
+	var testPane = graphics.NewPane("test", utilities.Vec2i32{x32, y32}, utilities.Vec2i32{0, 0}, s)
+
 	for {
 		select {
 		case ev := <-s.EventQ():
@@ -105,6 +110,7 @@ func main() {
 
 			s.Clear()
 			graphics.Raycast(player, loadedMap, s)
+			testPane.DrawBorders()
 			s.Show()
 		}
 	}

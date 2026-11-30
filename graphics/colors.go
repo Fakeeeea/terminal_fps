@@ -1,0 +1,61 @@
+package graphics
+
+import (
+	"math"
+	"terminal_fps/game"
+
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
+)
+
+var (
+	ceilStyle  = tcell.StyleDefault.Background(color.NewRGBColor(20, 20, 30))
+	floorStyle = tcell.StyleDefault.Background(color.NewRGBColor(45, 40, 35))
+)
+
+const (
+	shadeLevels   = 8 // distinct brightness steps
+	minBrightness = 0.12
+)
+
+func getColorFromDist(tile game.Tile, dist float32) tcell.Color {
+	var r, g, b float32
+	switch tile {
+	case game.WALL_GREY:
+		r = 150
+		g = 150
+		b = 150
+	case game.WALL_RED:
+		r = 255
+		g = 0
+		b = 0
+	case game.WALL_GREEN:
+		r = 0
+		g = 255
+		b = 0
+	case game.WALL_BLUE:
+		r = 0
+		g = 0
+		b = 255
+	case game.TILE_END:
+		r = 255
+		g = 255
+		b = 0
+	default:
+		r = 255
+		g = 255
+		b = 255
+	}
+
+	brightness := 1 / dist
+	if brightness > 1 {
+		brightness = 1
+	}
+	if brightness < minBrightness {
+		brightness = minBrightness
+	}
+
+	brightness = float32(math.Round(float64(brightness*shadeLevels))) / shadeLevels
+
+	return color.NewRGBColor(int32(r*brightness), int32(g*brightness), int32(b*brightness))
+}
