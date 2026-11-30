@@ -78,7 +78,11 @@ func main() {
 	var x, y = s.Size()
 	var x32 = int32(x)
 	var y32 = int32(y)
-	var testPane = graphics.NewPane("test", utilities.Vec2i32{x32, y32}, utilities.Vec2i32{0, 0}, s)
+	var rightPane = graphics.NewPane("game", utilities.Vec2i32{x32 - 30, y32}, utilities.Vec2i32{31, 0}, s)
+	var leftPane = graphics.NewPane("info", utilities.Vec2i32{30, y32}, utilities.Vec2i32{0, 0}, s)
+
+	rightPane.SetJoins(true, false)
+	leftPane.SetJoins(false, true)
 
 	for {
 		select {
@@ -103,14 +107,21 @@ func main() {
 					player.Dir = player.Dir.Rotate(rotSpeed)
 				}
 			case *tcell.EventResize:
+				x, y := s.Size()
+
+				rightPane.SetRect(utilities.Vec2i32{int32(float32(x)*0.3) - 1, int32(0)},
+					utilities.Vec2i32{int32(float32(x)-float32(x)*0.3) + 1, int32(y)})
+				leftPane.SetRect(utilities.Vec2i32{0, int32(0)},
+					utilities.Vec2i32{int32(float32(x) * 0.3), int32(y)})
 				s.Sync()
 			}
 		case <-ticker.C:
 			player.Update(&loadedMap)
 
 			s.Clear()
-			graphics.Raycast(player, loadedMap, s)
-			testPane.DrawBorders()
+			graphics.Raycast(player, loadedMap, rightPane)
+			rightPane.DrawBorders()
+			leftPane.DrawBorders()
 			s.Show()
 		}
 	}

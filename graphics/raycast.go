@@ -8,12 +8,10 @@ import (
 	"github.com/gdamore/tcell/v3"
 )
 
-// Raycast fills the framebuffer with the rendered scene
+// Raycast fills the Pane with the rendered scene
 // by performing 2D wolfenstein style raycasting
-func Raycast(cam game.Player, loadedMap game.Map, s tcell.Screen) {
+func Raycast(cam game.Player, loadedMap game.Map, p Pane) {
 	const FOV = 90.0 * math.Pi / 180
-
-	var sx, sy int = s.Size() // screen size
 
 	var playerPos = cam.Pos
 	var lookDir = cam.Dir
@@ -21,10 +19,10 @@ func Raycast(cam game.Player, loadedMap game.Map, s tcell.Screen) {
 
 	var plane = utilities.Vec2f32{-cam.Dir.Y * t, cam.Dir.X * t}
 
-	for x := 0; x < sx; x++ {
+	for x := int32(0); x < p.size.X; x++ {
 
 		// translate plane into -1 ... 1 range; so if we shoot left, plane is negative as wanted
-		var cameraX = 2*float32(x)/float32(sx) - 1
+		var cameraX = 2*float32(x)/float32(p.size.X) - 1
 
 		var rayDir = utilities.Vec2f32{lookDir.X + plane.X*cameraX, lookDir.Y + plane.Y*cameraX}
 		var mapPos = utilities.V2f32toV2i32(playerPos)
@@ -91,33 +89,34 @@ func Raycast(cam game.Player, loadedMap game.Map, s tcell.Screen) {
 			perpWallDist = 0.0001
 		}
 
-		var lineHeight = int(float32(sy) / perpWallDist)
+		var lineHeight = int32(float32(p.size.Y) / perpWallDist)
 		var wallStyle = tcell.StyleDefault.Foreground(getColorFromDist(hit, perpWallDist))
 
-		drawVerticalLine(lineHeight, wallStyle, x, s)
+		drawVerticalLine(lineHeight, wallStyle, x, p)
 	}
 }
 
-func drawVerticalLine(lineHeight int, wallStyle tcell.Style, x int, s tcell.Screen) {
-	var _, sy int = s.Size()
+func drawVerticalLine(lineHeight int32, wallStyle tcell.Style, x int32, p Pane) {
 
-	var drawStart int = -lineHeight/2 + sy/2
+	x += p.pos.X
+
+	var drawStart int32 = -lineHeight/2 + p.size.Y/2 + p.pos.Y
 	if drawStart < 0 {
 		drawStart = 0
 	}
 
-	var drawEnd int = lineHeight/2 + sy/2
-	if drawEnd > sy {
-		drawEnd = sy
+	var drawEnd int32 = lineHeight/2 + p.size.Y/2 + p.pos.Y
+	if drawEnd > p.size.Y {
+		drawEnd = p.size.Y
 	}
 
-	for y := 0; y < drawStart; y++ {
-		s.Put(x, y, emptyStr, ceilStyle)
+	for y := p.pos.Y; y < drawStart; y++ {
+		p.screen.Put(int(x), int(y), emptyStr, ceilStyle)
 	}
 	for y := drawStart; y < drawEnd; y++ {
-		s.Put(x, y, blockStr, wallStyle)
+		p.screen.Put(int(x), int(y), blockStr, wallStyle)
 	}
-	for y := drawEnd; y < sy; y++ {
-		s.Put(x, y, emptyStr, floorStyle)
+	for y := drawEnd; y < p.size.Y; y++ {
+		p.screen.Put(int(x), int(y), emptyStr, floorStyle)
 	}
 }

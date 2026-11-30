@@ -17,17 +17,19 @@ var (
 // pos utilities.Vec2i32 : top-left corner of the pane relative to the screen
 // screenSize utilities.Vec2i32 : keeps track of screen size
 // screen tcell.Screen : screen the pane is a section of
+// joinLeft, joinRight bool : flags if the pane is joined to another plane on the left or right
 type Pane struct {
 	title                 string
 	size, pos, screenSize utilities.Vec2i32
 	screen                tcell.Screen
+	joinLeft, joinRight   bool
 }
 
 // NewPane returns a new pane with the given parameters set.
 func NewPane(t string, sz, pos utilities.Vec2i32, sc tcell.Screen) Pane {
 	var x, y = sc.Size()
 	var screenSize = utilities.Vec2i32{int32(x), int32(y)}
-	return Pane{t, sz, pos, screenSize, sc}
+	return Pane{t, sz, pos, screenSize, sc, false, false}
 }
 
 // ContentSize returns the size of the content of the Pane
@@ -36,9 +38,15 @@ func (p *Pane) ContentSize() utilities.Vec2i32 {
 	return utilities.Vec2i32{p.size.X - 2, p.size.Y - 2}
 }
 
-// HandleResize handles a screen resize, scaling and moving the pane accordingly.
-func (p *Pane) HandleResize(utilities.Vec2i32) {
-	
+// SetRect sets a Pane size and position
+func (p *Pane) SetRect(pos, size utilities.Vec2i32) {
+	p.pos = pos
+	p.size = size
+}
+
+// SetJoins tells the pane which sides share a border with a neighbour
+func (p *Pane) SetJoins(left, right bool) {
+	p.joinLeft, p.joinRight = left, right
 }
 
 // DrawBorders draws a Pane title (if any) and borders
@@ -54,20 +62,32 @@ func (p *Pane) DrawBorders() {
 			if x == 0 {
 				if y == 0 {
 					char = tcell.RuneULCorner
+					if p.joinLeft {
+						char = tcell.RuneTTee
+					}
 				} else {
 					char = tcell.RuneLLCorner
+					if p.joinLeft {
+						char = tcell.RuneBTee
+					}
 				}
 			} else if x == p.size.X-1 {
 				if y == 0 {
 					char = tcell.RuneURCorner
+					if p.joinRight {
+						char = tcell.RuneTTee
+					}
 				} else {
 					char = tcell.RuneLRCorner
+					if p.joinRight {
+						char = tcell.RuneBTee
+					}
 				}
 			} else if x >= DIST_FROM_UL && (x-DIST_FROM_UL) < int32(len(p.title)) && y == 0 {
 				char = int32(p.title[x-DIST_FROM_UL])
 			}
 
-			p.screen.Put(int(x), int(y), string(char), tcell.StyleDefault)
+			p.screen.Put(int(x+p.pos.X), int(y+p.pos.Y), string(char), tcell.StyleDefault)
 		}
 	}
 
@@ -77,7 +97,7 @@ func (p *Pane) DrawBorders() {
 
 			var char int32 = tcell.RuneVLine
 
-			p.screen.Put(int(x), int(y), string(char), tcell.StyleDefault)
+			p.screen.Put(int(x+p.pos.X), int(y+p.pos.Y), string(char), tcell.StyleDefault)
 		}
 	}
 }

@@ -51,6 +51,16 @@ func Sub[T Number](a, b Vec2[T]) Vec2[T] {
 	return Vec2[T]{a.X - b.X, a.Y - b.Y}
 }
 
+// CMult performs component wise multiplication between vectors a, b
+func CMult[T Number](a, b Vec2[T]) Vec2[T] {
+	return Vec2[T]{a.X * b.X, a.Y * b.Y}
+}
+
+// CDiv performs component wise division between vectors a, b
+func CDiv[T Number](a, b Vec2[T]) Vec2[T] {
+	return Vec2[T]{a.X / b.X, a.Y / b.Y}
+}
+
 // DotProduct computes the dot product between vector a, b
 func DotProduct[T Number](a, b Vec2[T]) T {
 	return a.X*b.X + a.Y*b.Y
