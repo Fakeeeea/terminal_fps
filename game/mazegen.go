@@ -54,7 +54,7 @@ func (m *Map) initEmptyMap() {
 
 // carvePassageFrom tries to move randomly in all directions, if the
 // movement is possible, the function is recursively called on the
-// next position, and the map is carved and replaced with TILE_VISITED
+// next position, and the map is carved and replaced with TILE_VISITED_GEN
 // keeps track of biggest distance from start point. Returns, together with
 // the longest distance, the position of the longest distance tile.
 func (m *Map) carvePassageFrom(p utilities.Vec2i32) (int32, utilities.Vec2i32) {
@@ -79,8 +79,8 @@ func (m *Map) carvePassageFrom(p utilities.Vec2i32) (int32, utilities.Vec2i32) {
 		var lastPos utilities.Vec2i32 = p
 
 		if m.IsWalkable(newPos) {
-			m.SetTile(newPos, TILE_VISITED)
-			m.SetTile(wallToCarve, TILE_VISITED)
+			m.SetTile(newPos, TILE_VISITED_GEN)
+			m.SetTile(wallToCarve, TILE_VISITED_GEN)
 			lastTraveled, lastPos = m.carvePassageFrom(newPos)
 			lastTraveled += 2
 		}
@@ -94,12 +94,12 @@ func (m *Map) carvePassageFrom(p utilities.Vec2i32) (int32, utilities.Vec2i32) {
 	return maxTraveled, maxPos
 }
 
-// genCleanup removes the TILE_VISITED left off by the generation algorithm
+// genCleanup removes the TILE_VISITED_GEN left off by the generation algorithm
 func (m *Map) genCleanup() {
 	for y := int32(0); y < m.H; y++ {
 		for x := int32(0); x < m.W; x++ {
 			var currentTile utilities.Vec2i32 = utilities.Vec2i32{x, y}
-			if m.GetTile(currentTile) == TILE_VISITED {
+			if m.GetTile(currentTile) == TILE_VISITED_GEN {
 				m.SetTile(currentTile, AIR)
 			}
 		}

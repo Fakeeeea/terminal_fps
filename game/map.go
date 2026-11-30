@@ -10,12 +10,13 @@ type Tile int8
 // Different types of tiles
 const (
 	AIR Tile = iota
+	AIR_SEEN
 	WALL_GREY
 	WALL_RED
 	WALL_BLUE
 	WALL_GREEN
 	TILE_END
-	TILE_VISITED
+	TILE_VISITED_GEN
 )
 
 // Map represents a map as a collection of tiles of size W * H
@@ -27,7 +28,7 @@ type Map struct {
 // GetTile returns the map's tile at p. Returns 1 if outside bounds
 func (m *Map) GetTile(p utilities.Vec2i32) Tile {
 	if p.X < 0 || p.X >= m.W || p.Y < 0 || p.Y >= m.H {
-		return 1
+		return WALL_GREY
 	}
 	return m.Tiles[p.Y*m.W+p.X]
 }
@@ -36,7 +37,7 @@ func (m *Map) GetTile(p utilities.Vec2i32) Tile {
 func (m *Map) IsWalkable(p utilities.Vec2i32) bool {
 	var tile Tile = m.GetTile(p)
 
-	if tile == AIR || tile == TILE_END {
+	if tile == AIR || tile == TILE_END || tile == AIR_SEEN {
 		return true
 	}
 
@@ -93,4 +94,8 @@ func (m *Map) printMap() {
 		}
 		fmt.Print("\n")
 	}
+}
+
+func (m *Map) UpdateVisited(p utilities.Vec2i32) {
+	m.SetTile(p, AIR_SEEN)
 }

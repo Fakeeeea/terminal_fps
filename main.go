@@ -109,17 +109,20 @@ func main() {
 			case *tcell.EventResize:
 				x, y := s.Size()
 
-				rightPane.SetRect(utilities.Vec2i32{int32(float32(x)*0.3) - 1, int32(0)},
-					utilities.Vec2i32{int32(float32(x)-float32(x)*0.3) + 1, int32(y)})
+				var ratio float32 = 0.1
+				rightPane.SetRect(utilities.Vec2i32{int32(float32(x)*ratio) - 1, int32(0)},
+					utilities.Vec2i32{int32(float32(x)-float32(x)*ratio) + 1, int32(y)})
 				leftPane.SetRect(utilities.Vec2i32{0, int32(0)},
-					utilities.Vec2i32{int32(float32(x) * 0.3), int32(y)})
+					utilities.Vec2i32{int32(float32(x) * ratio), int32(y)})
 				s.Sync()
 			}
 		case <-ticker.C:
 			player.Update(&loadedMap)
+			//loadedMap.UpdateVisited(utilities.V2f32toV2i32(player.Pos))
 
 			s.Clear()
 			graphics.Raycast(player, loadedMap, rightPane)
+			graphics.DrawMinimap(player, loadedMap, leftPane)
 			rightPane.DrawBorders()
 			leftPane.DrawBorders()
 			s.Show()
