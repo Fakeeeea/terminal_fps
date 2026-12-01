@@ -11,6 +11,7 @@ type Tile int8
 const (
 	AIR Tile = iota
 	AIR_SEEN
+	WALL_OUT
 	WALL_GREY
 	WALL_RED
 	WALL_BLUE
@@ -28,7 +29,7 @@ type Map struct {
 // GetTile returns the map's tile at p. Returns 1 if outside bounds
 func (m *Map) GetTile(p utilities.Vec2i32) Tile {
 	if p.X < 0 || p.X >= m.W || p.Y < 0 || p.Y >= m.H {
-		return WALL_GREY
+		return WALL_OUT
 	}
 	return m.Tiles[p.Y*m.W+p.X]
 }

@@ -14,7 +14,7 @@ import (
 /*
 Minimap milestones:
 
-[] draw a full minimap - this in graphics tho
+[100%] draw a full minimap - this in graphics tho
 [] show what was visited - maybe I have to store visited cells
 [] show what was seen, together with visited - or seen cells? AIR_SEEN tag
 
@@ -45,14 +45,15 @@ Minimap milestones:
 // 14 is left, down, right
 // 15 is left, down, right, up
 var corridorLookup [16]rune = [16]rune{
-	' ', 0x2568, 0x255E, 0x255A,
+	'!', 0x2568, 0x255E, 0x255A,
 	0x2565, 0x2551, 0x2554, 0x2560,
 	0x2561, 0x255D, 0x2550, 0x2569,
 	0x2557, 0x2563, 0x2566, 0x256C,
 }
 
+// DrawMinimap draws the minimap square on the top left of the right pane
 func DrawMinimap(cam game.Player, loadedMap game.Map, p Pane) {
-	var radius int32 = int32(float32(p.size.X) * 0.5)
+	var radius int32 = int32(float32(p.size.X-2) * 0.5) // size borderless - border stolen
 
 	var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
 		{0, -1},
@@ -61,15 +62,22 @@ func DrawMinimap(cam game.Player, loadedMap game.Map, p Pane) {
 		{-1, 0},
 	}
 
+	// TODO: remove i, j and derive from x, y
+	// or just move i, j inside loops and derive x, y from i, j (sounds easier)
+
+	var i int = int(p.pos.X + 1) // start drawing at pos + 1 ( leave pos for border )
+
 	for y := int32(cam.Pos.Y) - radius; y < int32(cam.Pos.Y)+radius; y++ {
+		var j int = int(p.pos.Y + 1) // start drawing at pos + 1 ( leave pos for border )
+
 		for x := int32(cam.Pos.X) - radius; x < int32(cam.Pos.X)+radius; x++ {
-
 			var out rune
-
 			var pos = utilities.Vec2i32{x, y}
 
 			if pos == utilities.V2f32toV2i32(cam.Pos) {
 				out = '*'
+			} else if loadedMap.GetTile(pos) == game.WALL_OUT {
+				out = '#'
 			} else if loadedMap.IsWalkable(pos) {
 				var code int32 = int32(0)
 				for i := 0; i < 4; i++ {
@@ -82,7 +90,10 @@ func DrawMinimap(cam game.Player, loadedMap game.Map, p Pane) {
 				out = corridorLookup[code]
 			}
 
-			p.screen.Put(int(x), int(y), string(out), tcell.StyleDefault)
+			p.screen.Put(j, i, string(out), tcell.StyleDefault)
+
+			j++
 		}
+		i++
 	}
 }
