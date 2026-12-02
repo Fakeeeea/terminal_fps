@@ -11,6 +11,7 @@ type Tile int8
 const (
 	AIR Tile = iota
 	AIR_SEEN
+	END_SEEN
 	WALL_OUT
 	WALL_GREY
 	WALL_RED
@@ -38,7 +39,18 @@ func (m *Map) GetTile(p utilities.Vec2i32) Tile {
 func (m *Map) IsWalkable(p utilities.Vec2i32) bool {
 	var tile Tile = m.GetTile(p)
 
-	if tile == AIR || tile == TILE_END || tile == AIR_SEEN {
+	if tile == AIR || tile == TILE_END || tile == AIR_SEEN || tile == END_SEEN {
+		return true
+	}
+
+	return false
+}
+
+// IsTransparent checks whenever a map's tile is transparent (raycast ignored) or not.
+func (m *Map) IsTransparent(p utilities.Vec2i32) bool {
+	var tile Tile = m.GetTile(p)
+
+	if tile == AIR || tile == AIR_SEEN {
 		return true
 	}
 
@@ -53,7 +65,7 @@ func (m *Map) SetTile(p utilities.Vec2i32, t Tile) {
 // IsEnd checks whenever a map's tile is the end tile or not.
 func (m *Map) IsEnd(p utilities.Vec2i32) bool {
 	var tile Tile = m.GetTile(p)
-	if tile == TILE_END {
+	if tile == TILE_END || tile == END_SEEN {
 		return true
 	}
 	return false
@@ -95,8 +107,4 @@ func (m *Map) printMap() {
 		}
 		fmt.Print("\n")
 	}
-}
-
-func (m *Map) UpdateVisited(p utilities.Vec2i32) {
-	m.SetTile(p, AIR_SEEN)
 }

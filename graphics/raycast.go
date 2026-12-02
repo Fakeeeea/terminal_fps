@@ -46,7 +46,7 @@ func Raycast(cam game.Player, loadedMap game.Map, p Pane) {
 
 		var stepX, stepY int32
 
-		var hit game.Tile = 0
+		var transparent bool = true
 		var side int8
 
 		if rayDir.X < 0 {
@@ -65,7 +65,7 @@ func Raycast(cam game.Player, loadedMap game.Map, p Pane) {
 			sideDist.Y = (float32(mapPos.Y) + 1.0 - playerPos.Y) * deltaDist.Y
 		}
 
-		for hit <= 0 {
+		for transparent {
 			if sideDist.X < sideDist.Y {
 				sideDist.X += deltaDist.X
 				mapPos.X += stepX
@@ -76,7 +76,7 @@ func Raycast(cam game.Player, loadedMap game.Map, p Pane) {
 				side = 1
 			}
 
-			hit = loadedMap.GetTile(mapPos)
+			transparent = loadedMap.IsTransparent(mapPos)
 		}
 
 		if side == 0 {
@@ -90,7 +90,7 @@ func Raycast(cam game.Player, loadedMap game.Map, p Pane) {
 		}
 
 		var lineHeight = int32(float32(p.size.Y) / perpWallDist)
-		var wallStyle = tcell.StyleDefault.Foreground(getColorFromDist(hit, perpWallDist))
+		var wallStyle = tcell.StyleDefault.Foreground(getColorFromDist(loadedMap.GetTile(mapPos), perpWallDist))
 
 		drawVerticalLine(lineHeight, wallStyle, x, p)
 	}

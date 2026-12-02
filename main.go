@@ -118,7 +118,7 @@ func main() {
 			}
 		case <-ticker.C:
 			player.Update(&loadedMap)
-			//loadedMap.UpdateVisited(utilities.V2f32toV2i32(player.Pos))
+			loadedMap.UpdateMinimap(utilities.V2f32toV2i32(player.Pos))
 
 			s.Clear()
 			graphics.Raycast(player, loadedMap, rightPane)

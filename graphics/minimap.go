@@ -78,6 +78,8 @@ func DrawMinimap(cam game.Player, loadedMap game.Map, p Pane) {
 				out = '*'
 			} else if loadedMap.GetTile(pos) == game.WALL_OUT {
 				out = '#'
+			} else if loadedMap.GetTile(pos) != game.AIR_SEEN {
+				out = '/'
 			} else if loadedMap.IsWalkable(pos) {
 				var code int32 = int32(0)
 				for i := 0; i < 4; i++ {
