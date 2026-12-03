@@ -4,7 +4,6 @@ import (
 	"math/rand/v2"
 	"slices"
 	"terminal_fps/utilities"
-	"time"
 )
 
 // GenerateMap generates a Map of size s
@@ -34,8 +33,8 @@ func GenerateMap(s utilities.Vec2i32) Map {
 	out.primsGen(start)
 	out.genCleanup()
 
-	out.printMap()
-	time.Sleep(200 * time.Second)
+	//out.printMap()
+	//time.Sleep(200 * time.Second)
 
 	return out
 }
@@ -114,6 +113,9 @@ func (m *Map) genCleanup() {
 }
 
 // primsGen generates a Map maze from starting position p using Prim's algorithm.
+// Every cell close to an already visited cell is added as a leaf, every time a random
+// leaf is selected and a path to it and a random adjacent cell is carved. When there are no
+// more leaves, the algorithm returns
 func (m *Map) primsGen(p utilities.Vec2i32) {
 	var leaves []utilities.Vec2i32
 
@@ -124,24 +126,24 @@ func (m *Map) primsGen(p utilities.Vec2i32) {
 		{-2, 0}}
 
 	m.SetTile(p, TILE_VISITED_GEN)
-	m.updateLeavesSlice(leaves, p)
+	m.updateLeavesSlice(&leaves, p)
 
 	for len(leaves) > 0 {
 		var leafIndex int = rand.Int() % len(leaves)
 		var leaf utilities.Vec2i32 = leaves[leafIndex]
-		slices.Delete(leaves, leafIndex, leafIndex+1)
+		leaves = slices.Delete(leaves, leafIndex, leafIndex+1)
 
 		rand.Shuffle(len(dirs), func(i, j int) {
 			dirs[i], dirs[j] = dirs[j], dirs[i]
 		})
 
 		for i := 0; i < 4; i++ {
-			var carvePos utilities.Vec2i32 = utilities.Add(leaf, dirs[i])
+			var comingPos utilities.Vec2i32 = utilities.Add(leaf, dirs[i])
 			var wallToCarve utilities.Vec2i32 = utilities.Add(leaf, dirs[i].ScalarDiv(2))
-			if m.IsWalkable(carvePos) {
-				m.SetTile(carvePos, TILE_VISITED_GEN)
+			if m.GetTile(comingPos) == TILE_VISITED_GEN {
+				m.SetTile(leaf, TILE_VISITED_GEN)
 				m.SetTile(wallToCarve, TILE_VISITED_GEN)
-				m.updateLeavesSlice(leaves, leaf)
+				m.updateLeavesSlice(&leaves, leaf)
 				break
 			}
 		}
@@ -150,7 +152,8 @@ func (m *Map) primsGen(p utilities.Vec2i32) {
 }
 
 // updateLeavesSlice adds the non-TILE_VISITED_GEN tiles surrounding p to leaves slice
-func (m *Map) updateLeavesSlice(leaves []utilities.Vec2i32, p utilities.Vec2i32) {
+// todo: remember if a tile is already in the slice or not otherwise makes a lot of loops
+func (m *Map) updateLeavesSlice(leaves *[]utilities.Vec2i32, p utilities.Vec2i32) {
 	var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
 		{0, 2},
 		{2, 0},
@@ -159,8 +162,9 @@ func (m *Map) updateLeavesSlice(leaves []utilities.Vec2i32, p utilities.Vec2i32)
 
 	for i := 0; i < 4; i++ {
 		var newPos utilities.Vec2i32 = utilities.Add(p, dirs[i])
-		if m.IsWalkable(newPos) {
-			leaves = append(leaves, newPos)
+		if m.IsWalkable(newPos) && m.GetTile(p) != AIR_SEEN {
+			*leaves = append(*leaves, newPos)
+			m.SetTile(newPos, AIR_SEEN)
 		}
 	}
 }

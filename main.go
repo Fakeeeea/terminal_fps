@@ -45,8 +45,8 @@ const rotSpeed float32 = math.Pi * 0.125
 
 func main() {
 
-	var exampleMap = game.GenerateMap(utilities.Vec2i32{31, 31})
-	exampleMap.UpdateMinimap(utilities.Vec2i32{31, 31})
+	//var exampleMap = game.GenerateMap(utilities.Vec2i32{7, 7})
+	//exampleMap.UpdateMinimap(utilities.Vec2i32{7, 7})
 
 	// Setup tcell
 	s, err := tcell.NewScreen()
@@ -63,16 +63,14 @@ func main() {
 	quit := func() {
 		maybePanic := recover()
 		s.Fini()
-		if maybePanic != nil {
-			panic(maybePanic)
-		}
+		if maybePanic != nil { panic(maybePanic) }
 	}
 	defer quit()
 
 	ticker := time.NewTicker(time.Second / 30)
 	defer ticker.Stop()
 
-	var mapSize utilities.Vec2i32 = utilities.Vec2i32{31, 31}
+	var mapSize utilities.Vec2i32 = utilities.Vec2i32{100, 100}
 	var loadedMap game.Map = game.GenerateMap(mapSize)
 	var player = game.Player{
 		Pos: utilities.Vec2f32{1.5, 1.5},
@@ -96,20 +94,27 @@ func main() {
 				if e.Key() == tcell.KeyCtrlC || e.Key() == tcell.KeyEscape {
 					return
 				}
-				switch e.Str() {
-				case "w", "W":
-					player.Press(game.FORWARD)
-				case "s", "S":
-					player.Press(game.BACKWARD)
-				case "d", "D":
-					player.Press(game.RIGHT)
-				case "a", "A":
-					player.Press(game.LEFT)
-				case "q", "Q":
-					player.Dir = player.Dir.Rotate(-rotSpeed)
-				case "e", "E":
+				if e.Key() == tcell.KeyRight {
 					player.Dir = player.Dir.Rotate(rotSpeed)
+				} else if e.Key() == tcell.KeyLeft {
+					player.Dir = player.Dir.Rotate(-rotSpeed)
+				} else {
+					switch e.Str() {
+					case "w", "W":
+						player.Press(game.FORWARD)
+					case "s", "S":
+						player.Press(game.BACKWARD)
+					case "d", "D":
+						player.Press(game.RIGHT)
+					case "a", "A":
+						player.Press(game.LEFT)
+					case "q", "Q":
+						player.Dir = player.Dir.Rotate(-rotSpeed)
+					case "e", "E":
+						player.Dir = player.Dir.Rotate(rotSpeed)
+					}
 				}
+
 			case *tcell.EventResize:
 				x, y := s.Size()
 
