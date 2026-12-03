@@ -22,9 +22,9 @@ func getColorFromDist(tile game.Tile, dist float32) tcell.Color {
 	var r, g, b float32
 	switch tile {
 	case game.WALL_GREY:
-		r = 213
-		g = 213
-		b = 120
+		r = 150
+		g = 150
+		b = 150
 	case game.WALL_RED:
 		r = 255
 		g = 0

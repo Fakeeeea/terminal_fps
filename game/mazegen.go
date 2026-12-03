@@ -2,7 +2,6 @@ package game
 
 import (
 	"math/rand/v2"
-	"slices"
 	"terminal_fps/utilities"
 )
 
@@ -23,18 +22,11 @@ func GenerateMap(s utilities.Vec2i32) Map {
 
 	out.initEmptyMap()
 
-	//var start utilities.Vec2i32 = utilities.Vec2i32{-1, 1}
-	//var _, maxPos = out.carvePassageFrom(start)
-	//out.genCleanup()
-
-	//out.SetTile(maxPos, TILE_END)
-
 	var start utilities.Vec2i32 = utilities.Vec2i32{1, 1}
 	out.primsGen(start)
 	out.genCleanup()
 
-	//out.printMap()
-	//time.Sleep(200 * time.Second)
+	out.SetTile(out.findFarthestTile(start), TILE_END)
 
 	return out
 }
@@ -56,48 +48,6 @@ func (m *Map) initEmptyMap() {
 			}
 		}
 	}
-}
-
-// carvePassageFrom tries to move randomly in all directions, if the
-// movement is possible, the function is recursively called on the
-// next position, and the map is carved and replaced with TILE_VISITED_GEN
-// keeps track of biggest distance from start point. Returns, together with
-// the longest distance, the position of the longest distance tile.
-func (m *Map) carvePassageFrom(p utilities.Vec2i32) (int32, utilities.Vec2i32) {
-	// Note how dir movement is actually 2 steps; to go from one air pocket to the other.
-	var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
-		{0, 2},
-		{2, 0},
-		{0, -2},
-		{-2, 0}}
-
-	rand.Shuffle(len(dirs), func(i, j int) {
-		dirs[i], dirs[j] = dirs[j], dirs[i]
-	})
-
-	var maxTraveled int32 = 0
-	var maxPos utilities.Vec2i32 = p
-
-	for i := 0; i < 4; i++ {
-		var newPos utilities.Vec2i32 = utilities.Add(p, dirs[i])
-		var wallToCarve utilities.Vec2i32 = utilities.Add(p, dirs[i].ScalarDiv(2))
-		var lastTraveled int32 = 0
-		var lastPos utilities.Vec2i32 = p
-
-		if m.IsWalkable(newPos) {
-			m.SetTile(newPos, TILE_VISITED_GEN)
-			m.SetTile(wallToCarve, TILE_VISITED_GEN)
-			lastTraveled, lastPos = m.carvePassageFrom(newPos)
-			lastTraveled += 2
-		}
-
-		if lastTraveled > maxTraveled {
-			maxTraveled = lastTraveled
-			maxPos = lastPos
-		}
-	}
-
-	return maxTraveled, maxPos
 }
 
 // genCleanup removes the TILE_VISITED_GEN left off by the generation algorithm
@@ -129,9 +79,11 @@ func (m *Map) primsGen(p utilities.Vec2i32) {
 	m.updateLeavesSlice(&leaves, p)
 
 	for len(leaves) > 0 {
-		var leafIndex int = rand.Int() % len(leaves)
+		var leafIndex int = rand.IntN(len(leaves))
 		var leaf utilities.Vec2i32 = leaves[leafIndex]
-		leaves = slices.Delete(leaves, leafIndex, leafIndex+1)
+
+		leaves[leafIndex] = leaves[len(leaves)-1]
+		leaves = leaves[:len(leaves)-1]
 
 		rand.Shuffle(len(dirs), func(i, j int) {
 			dirs[i], dirs[j] = dirs[j], dirs[i]
@@ -152,7 +104,6 @@ func (m *Map) primsGen(p utilities.Vec2i32) {
 }
 
 // updateLeavesSlice adds the non-TILE_VISITED_GEN tiles surrounding p to leaves slice
-// todo: remember if a tile is already in the slice or not otherwise makes a lot of loops
 func (m *Map) updateLeavesSlice(leaves *[]utilities.Vec2i32, p utilities.Vec2i32) {
 	var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
 		{0, 2},
@@ -162,9 +113,57 @@ func (m *Map) updateLeavesSlice(leaves *[]utilities.Vec2i32, p utilities.Vec2i32
 
 	for i := 0; i < 4; i++ {
 		var newPos utilities.Vec2i32 = utilities.Add(p, dirs[i])
-		if m.IsWalkable(newPos) && m.GetTile(p) != AIR_SEEN {
+		if m.IsWalkable(newPos) && m.GetTile(newPos) != AIR_SEEN {
 			*leaves = append(*leaves, newPos)
 			m.SetTile(newPos, AIR_SEEN)
 		}
 	}
+}
+
+// findFarthestTile returns the farthest tile in Map from p
+func (m *Map) findFarthestTile(p utilities.Vec2i32) utilities.Vec2i32 {
+	var farthest utilities.Vec2i32
+
+	farthest, _ = m.travelTile(p, p)
+
+	return farthest
+}
+
+// travelTile tries to travel in a direction different from the coming from direction.
+// It returns the farthest traveled tile, and amount traveled from first call.
+// base case: cannot move in any direction that isn't the coming from direction
+// recursive case: can move to some direction that isn't the coming from direction,
+// try to move in one direction and see the end result of length. if it's higher than
+// on other directions, store.
+func (m *Map) travelTile(comingFrom utilities.Vec2i32, currentTile utilities.Vec2i32) (utilities.Vec2i32, int32) {
+	var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
+		{0, 1},
+		{1, 0},
+		{0, -1},
+		{-1, 0}}
+
+	var maxTraveled int32 = int32(0)
+	var maxPos utilities.Vec2i32 = currentTile
+
+	for i := 0; i < 4; i++ {
+		var newPos utilities.Vec2i32 = utilities.Add(currentTile, dirs[i])
+		if newPos == comingFrom {
+			continue
+		}
+
+		var currentTravel int32 = int32(0)
+		var currentPos utilities.Vec2i32
+
+		if m.IsWalkable(newPos) {
+			currentPos, currentTravel = m.travelTile(currentTile, newPos)
+			currentTravel++
+
+			if currentTravel > maxTraveled {
+				maxTraveled = currentTravel
+				maxPos = currentPos
+			}
+		}
+	}
+
+	return maxPos, maxTraveled
 }
