@@ -15,8 +15,8 @@ import (
 Minimap milestones:
 
 [100%] draw a full minimap - this in graphics tho
-[] show what was visited - maybe I have to store visited cells
-[] show what was seen, together with visited - or seen cells? AIR_SEEN tag
+[100%] show what was visited - maybe I have to store visited cells
+[75%] show what was seen, together with visited - or seen cells? AIR_SEEN tag
 
 */
 
@@ -78,6 +78,8 @@ func DrawMinimap(cam game.Player, loadedMap game.Map, p Pane) {
 				out = '*'
 			} else if loadedMap.GetTile(pos) == game.WALL_OUT {
 				out = '#'
+			} else if loadedMap.GetTile(pos) == game.END_SEEN {
+				out = 'O'
 			} else if loadedMap.GetTile(pos) != game.AIR_SEEN {
 				out = '/'
 			} else if loadedMap.IsWalkable(pos) {

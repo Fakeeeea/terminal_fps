@@ -4,9 +4,17 @@ import "terminal_fps/utilities"
 
 const vIEW_DISTANCE int32 = int32(5)
 
-// UpdateVisited sets the map p tile to AIR_SEEN
+// UpdateVisited sets the map p tile to AIR_SEEN,
+// or END_SEEN if it's the end tile
 func (m *Map) UpdateVisited(p utilities.Vec2i32) {
-	if m.GetTile(p) == TILE_END {
+
+	var t Tile = m.GetTile(p);
+
+	if t == AIR_SEEN || t == END_SEEN {
+		return
+	}
+
+	if t == TILE_END {
 		m.SetTile(p, END_SEEN)
 	} else {
 		m.SetTile(p, AIR_SEEN)

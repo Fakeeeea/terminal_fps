@@ -68,7 +68,7 @@ func main() {
 	ticker := time.NewTicker(time.Second / 30)
 	defer ticker.Stop()
 
-	var mapSize utilities.Vec2i32 = utilities.Vec2i32{100, 100}
+	var mapSize utilities.Vec2i32 = utilities.Vec2i32{7, 7}
 	var loadedMap game.Map = game.GenerateMap(mapSize)
 	var player = game.Player{
 		Pos: utilities.Vec2f32{1.5, 1.5},
@@ -126,6 +126,10 @@ func main() {
 		case <-ticker.C:
 			player.Update(&loadedMap)
 			loadedMap.UpdateMinimap(utilities.V2f32toV2i32(player.Pos))
+
+			if loadedMap.IsEnd(utilities.V2f32toV2i32(player.Pos)) {
+				return
+			}
 
 			s.Clear()
 			graphics.Raycast(player, loadedMap, rightPane)

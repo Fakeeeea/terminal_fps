@@ -41,6 +41,10 @@ func getColorFromDist(tile game.Tile, dist float32) tcell.Color {
 		r = 255
 		g = 255
 		b = 0
+	case game.END_SEEN:
+		r = 255
+		g = 255
+		b = 0
 	default:
 		r = 255
 		g = 255
