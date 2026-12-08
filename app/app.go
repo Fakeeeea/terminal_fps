@@ -1,0 +1,159 @@
+package app
+
+import (
+	"math"
+	"terminal_fps/game"
+	"terminal_fps/graphics"
+	"terminal_fps/utilities"
+
+	"github.com/gdamore/tcell/v3"
+)
+
+type APP_STATE int8
+
+// An APP_STATE represents one of the possible states of the application:
+// APP_MENU when the user is in the menu
+// APP_EDIT when the user is editing the level
+// APP_RUN when the user is actively in a game
+// APP_CLOSE when the user has quit the application
+const (
+	APP_MENU APP_STATE = iota
+	APP_EDIT
+	APP_RUN
+	APP_CLOSE
+)
+
+type PANES int8
+
+// PANES indexes all the various panes in the app, where:
+// PANE_MENU is the menu pane;
+// PANE_GAME is the raycasted, game pane;
+// PANE_MINIMAP is the minimap small pane;
+// PANE_INFO is the extra info pane underneath minimap;
+const (
+	PANE_MENU PANES = iota
+	PANE_GAME
+	PANE_MINIMAP
+	PANE_INFO
+	PANE_COUNT
+)
+
+// rotSpeed is the amount a player rotates in one press
+const rotSpeed float32 = math.Pi * 0.125
+
+// Instance is an instance of the game,
+// storing current player, loaded map, app_state, and panes
+type Instance struct {
+	state APP_STATE
+
+	player    game.Player
+	loadedMap game.Map
+
+	panes [PANE_COUNT]graphics.Pane
+}
+
+// Init creates the various panes and sets up the instance
+func (i *Instance) Init(c tcell.Screen) {
+	i.state = APP_RUN
+
+	i.player = game.NewPlayer(utilities.Vec2f32{1.5, 1.5}, utilities.Vec2f32{1, 0})
+	i.loadedMap = game.GetExampleMap()
+
+	i.initPanes(c)
+}
+
+// initPanes creates the various panes used by the instance
+func (i *Instance) initPanes(c tcell.Screen) {
+	sx, sy := c.Size()
+	sx32, sy32 := int32(sx), int32(sy)
+
+	var ratio float32 = 0.1
+
+	i.panes[PANE_MENU] = graphics.NewPane("mazey", utilities.Vec2i32{sx32, sy32}, utilities.Vec2i32{0, 0}, c)
+
+	i.panes[PANE_GAME] = graphics.NewPane("game",
+		utilities.Vec2i32{sx32 - int32(float32(sx32)*ratio) + 1, sy32},
+		utilities.Vec2i32{int32(float32(sx32)*ratio) - 1, 0},
+		c)
+	i.panes[PANE_GAME].SetJoins(false, true)
+
+	i.panes[PANE_MINIMAP] = graphics.NewPane("minimap",
+		utilities.Vec2i32{int32(float32(sx32) * ratio), sy32},
+		utilities.Vec2i32{0, 0},
+		c)
+	i.panes[PANE_MINIMAP].SetJoins(true, false)
+}
+
+// ResizePanes renews the size of the various panes used by the instance
+func (i *Instance) ResizePanes(c tcell.Screen) {
+	sx, sy := c.Size()
+	sx32, sy32 := int32(sx), int32(sy)
+
+	var ratio float32 = 0.1
+
+	i.panes[PANE_MENU].SetRect(utilities.Vec2i32{sx32, sy32}, utilities.Vec2i32{0, 0})
+
+	i.panes[PANE_GAME].SetRect(utilities.Vec2i32{sx32 - int32(float32(sx32)*ratio) + 1, sy32},
+		utilities.Vec2i32{int32(float32(sx32)*ratio) - 1, 0})
+
+	i.panes[PANE_MINIMAP].SetRect(utilities.Vec2i32{int32(float32(sx32) * ratio), sy32},
+		utilities.Vec2i32{0, 0})
+}
+
+// SetState sets the app state to state
+func (i *Instance) SetState(state APP_STATE) {
+	i.state = state
+}
+
+// SetPlayer sets the player to p
+func (i *Instance) SetPlayer(p game.Player) {
+	i.player = p
+}
+
+// SetMap sets the loaded map to m
+func (i *Instance) SetMap(m game.Map) {
+	i.loadedMap = m
+}
+
+// Run runs one app tick, handling drawing and game state updating
+func (i *Instance) Run() {
+	switch i.state {
+	case APP_MENU:
+		//draw menu
+	case APP_RUN:
+		i.player.Update(&i.loadedMap)
+		i.loadedMap.UpdateMinimap(utilities.V2f32toV2i32(i.player.Pos))
+
+		if i.loadedMap.IsEnd(utilities.V2f32toV2i32(i.player.Pos)) {
+			return
+		}
+
+		graphics.Raycast(i.player, i.loadedMap, i.panes[PANE_GAME])
+		graphics.DrawMinimap(i.player, i.loadedMap, i.panes[PANE_MINIMAP])
+
+		i.panes[PANE_GAME].DrawBorders()
+		i.panes[PANE_MINIMAP].DrawBorders()
+	case APP_CLOSE:
+		//exit
+	}
+
+}
+
+// HandleInput processes user input;
+// moving player and or rotating his player direction
+func (i *Instance) HandleInput(in string) {
+	switch in {
+	case "w", "W":
+		i.player.Press(game.FORWARD)
+	case "s", "S":
+		i.player.Press(game.BACKWARD)
+	case "d", "D":
+		i.player.Press(game.RIGHT)
+	case "a", "A":
+		i.player.Press(game.LEFT)
+	case "q", "Q":
+		i.player.Dir = i.player.Dir.Rotate(-rotSpeed)
+	case "e", "E":
+		i.player.Dir = i.player.Dir.Rotate(rotSpeed)
+	}
+}

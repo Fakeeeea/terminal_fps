@@ -2,9 +2,8 @@ package main
 
 import (
 	"log"
-	"math"
+	"terminal_fps/app"
 	"terminal_fps/game"
-	"terminal_fps/graphics"
 	"terminal_fps/utilities"
 	"time"
 
@@ -41,7 +40,7 @@ MILESTONES:
 [ ] Play a multiplayer match
 */
 
-const rotSpeed float32 = math.Pi * 0.125
+var instance app.Instance
 
 func main() {
 	// Setup tcell
@@ -65,9 +64,11 @@ func main() {
 	}
 	defer quit()
 
+	//Setup ticker
 	ticker := time.NewTicker(time.Second / 30)
 	defer ticker.Stop()
 
+	//Setup game
 	var mapSize utilities.Vec2i32 = utilities.Vec2i32{7, 7}
 	var loadedMap game.Map = game.GenerateMap(mapSize)
 	var player = game.Player{
@@ -75,14 +76,9 @@ func main() {
 		Dir: utilities.Vec2f32{1, 0},
 	}
 
-	var x, y = s.Size()
-	var x32 = int32(x)
-	var y32 = int32(y)
-	var rightPane = graphics.NewPane("game", utilities.Vec2i32{x32 - 30, y32}, utilities.Vec2i32{31, 0}, s)
-	var leftPane = graphics.NewPane("info", utilities.Vec2i32{30, y32}, utilities.Vec2i32{0, 0}, s)
-
-	rightPane.SetJoins(true, false)
-	leftPane.SetJoins(false, true)
+	instance.Init(s)
+	instance.SetPlayer(player)
+	instance.SetMap(loadedMap)
 
 	for {
 		select {
@@ -91,51 +87,16 @@ func main() {
 			case *tcell.EventKey:
 				if e.Key() == tcell.KeyCtrlC || e.Key() == tcell.KeyEscape {
 					return
-				}
-				if e.Key() == tcell.KeyRight {
-					player.Dir = player.Dir.Rotate(rotSpeed)
-				} else if e.Key() == tcell.KeyLeft {
-					player.Dir = player.Dir.Rotate(-rotSpeed)
 				} else {
-					switch e.Str() {
-					case "w", "W":
-						player.Press(game.FORWARD)
-					case "s", "S":
-						player.Press(game.BACKWARD)
-					case "d", "D":
-						player.Press(game.RIGHT)
-					case "a", "A":
-						player.Press(game.LEFT)
-					case "q", "Q":
-						player.Dir = player.Dir.Rotate(-rotSpeed)
-					case "e", "E":
-						player.Dir = player.Dir.Rotate(rotSpeed)
-					}
+					instance.HandleInput(e.Str())
 				}
-
 			case *tcell.EventResize:
-				x, y := s.Size()
-
-				var ratio float32 = 0.1
-				rightPane.SetRect(utilities.Vec2i32{int32(float32(x)*ratio) - 1, int32(0)},
-					utilities.Vec2i32{int32(float32(x)-float32(x)*ratio) + 1, int32(y)})
-				leftPane.SetRect(utilities.Vec2i32{0, int32(0)},
-					utilities.Vec2i32{int32(float32(x) * ratio), int32(y)})
+				instance.ResizePanes(s)
 				s.Sync()
 			}
 		case <-ticker.C:
-			player.Update(&loadedMap)
-			loadedMap.UpdateMinimap(utilities.V2f32toV2i32(player.Pos))
-
-			if loadedMap.IsEnd(utilities.V2f32toV2i32(player.Pos)) {
-				return
-			}
-
 			s.Clear()
-			graphics.Raycast(player, loadedMap, rightPane)
-			graphics.DrawMinimap(player, loadedMap, leftPane)
-			rightPane.DrawBorders()
-			leftPane.DrawBorders()
+			instance.Run()
 			s.Show()
 		}
 	}

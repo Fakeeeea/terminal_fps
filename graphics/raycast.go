@@ -111,12 +111,12 @@ func drawVerticalLine(lineHeight int32, wallStyle tcell.Style, x int32, p Pane) 
 	}
 
 	for y := p.pos.Y; y < drawStart; y++ {
-		p.screen.Put(int(x), int(y), emptyStr, ceilStyle)
+		p.Screen.Put(int(x), int(y), emptyStr, ceilStyle)
 	}
 	for y := drawStart; y < drawEnd; y++ {
-		p.screen.Put(int(x), int(y), blockStr, wallStyle)
+		p.Screen.Put(int(x), int(y), blockStr, wallStyle)
 	}
 	for y := drawEnd; y < p.size.Y; y++ {
-		p.screen.Put(int(x), int(y), emptyStr, floorStyle)
+		p.Screen.Put(int(x), int(y), emptyStr, floorStyle)
 	}
 }

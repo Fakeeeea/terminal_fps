@@ -52,6 +52,7 @@ var corridorLookup [16]rune = [16]rune{
 }
 
 // DrawMinimap draws the minimap square on the top left of the right pane
+// todo rewrite cus ugly
 func DrawMinimap(cam game.Player, loadedMap game.Map, p Pane) {
 	var radius int32 = int32(float32(p.size.X-2) * 0.5) // size borderless - border stolen
 
@@ -94,7 +95,7 @@ func DrawMinimap(cam game.Player, loadedMap game.Map, p Pane) {
 				out = corridorLookup[code]
 			}
 
-			p.screen.Put(j, i, string(out), tcell.StyleDefault)
+			p.Screen.Put(j, i, string(out), tcell.StyleDefault)
 
 			j++
 		}

@@ -11,17 +11,17 @@ var (
 	emptyStr = " "
 )
 
-// Pane is a section of the screen
+// Pane is a section of the Screen
 // title string : title, if there is one, of the pane
 // size utilities.Vec2i32 : size of the pane
-// pos utilities.Vec2i32 : top-left corner of the pane relative to the screen
-// screenSize utilities.Vec2i32 : keeps track of screen size
-// screen tcell.Screen : screen the pane is a section of
+// pos utilities.Vec2i32 : top-left corner of the pane relative to the Screen
+// screenSize utilities.Vec2i32 : keeps track of Screen size
+// Screen tcell.Screen : Screen the pane is a section of
 // joinLeft, joinRight bool : flags if the pane is joined to another plane on the left or right
 type Pane struct {
 	title                 string
 	size, pos, screenSize utilities.Vec2i32
-	screen                tcell.Screen
+	Screen                tcell.Screen
 	joinLeft, joinRight   bool
 }
 
@@ -39,7 +39,7 @@ func (p *Pane) ContentSize() utilities.Vec2i32 {
 }
 
 // SetRect sets a Pane size and position
-func (p *Pane) SetRect(pos, size utilities.Vec2i32) {
+func (p *Pane) SetRect(size, pos utilities.Vec2i32) {
 	p.pos = pos
 	p.size = size
 }
@@ -87,7 +87,7 @@ func (p *Pane) DrawBorders() {
 				char = int32(p.title[x-DIST_FROM_UL])
 			}
 
-			p.screen.Put(int(x+p.pos.X), int(y+p.pos.Y), string(char), tcell.StyleDefault)
+			p.Screen.Put(int(x+p.pos.X), int(y+p.pos.Y), string(char), tcell.StyleDefault)
 		}
 	}
 
@@ -97,7 +97,7 @@ func (p *Pane) DrawBorders() {
 
 			var char int32 = tcell.RuneVLine
 
-			p.screen.Put(int(x+p.pos.X), int(y+p.pos.Y), string(char), tcell.StyleDefault)
+			p.Screen.Put(int(x+p.pos.X), int(y+p.pos.Y), string(char), tcell.StyleDefault)
 		}
 	}
 }
