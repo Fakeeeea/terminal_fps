@@ -54,7 +54,7 @@ type Instance struct {
 
 // Init creates the various panes and sets up the instance
 func (i *Instance) Init(c tcell.Screen) {
-	i.state = APP_RUN
+	i.state = APP_MENU
 
 	i.player = game.NewPlayer(utilities.Vec2f32{1.5, 1.5}, utilities.Vec2f32{1, 0})
 	i.loadedMap = game.GetExampleMap()

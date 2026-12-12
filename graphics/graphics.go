@@ -101,3 +101,10 @@ func (p *Pane) DrawBorders() {
 		}
 	}
 }
+
+// Print prints out a string (text) on the pane at (x,y) relative pos
+func (p *Pane) Print(x, y int32, text string, style tcell.Style) {
+	for i := 0; i < len(text); i++ {
+		p.Screen.Put(int(x+p.pos.X+1)+1, int(p.pos.Y+y+1), string(text[i]), style)
+	}
+}
