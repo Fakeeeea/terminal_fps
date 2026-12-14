@@ -3,8 +3,6 @@ package main
 import (
 	"log"
 	"terminal_fps/app"
-	"terminal_fps/game"
-	"terminal_fps/utilities"
 	"time"
 
 	"github.com/gdamore/tcell/v3"
@@ -68,17 +66,7 @@ func main() {
 	ticker := time.NewTicker(time.Second / 30)
 	defer ticker.Stop()
 
-	//Setup game
-	var mapSize utilities.Vec2i32 = utilities.Vec2i32{7, 7}
-	var loadedMap game.Map = game.GenerateMap(mapSize)
-	var player = game.Player{
-		Pos: utilities.Vec2f32{1.5, 1.5},
-		Dir: utilities.Vec2f32{1, 0},
-	}
-
 	instance.Init(s)
-	instance.SetPlayer(player)
-	instance.SetMap(loadedMap)
 
 	for {
 		select {
@@ -87,9 +75,10 @@ func main() {
 			case *tcell.EventKey:
 				if e.Key() == tcell.KeyCtrlC || e.Key() == tcell.KeyEscape {
 					return
-				} else {
-					instance.HandleInput(e.Str())
 				}
+
+				instance.HandleInput(e)
+
 			case *tcell.EventResize:
 				instance.ResizePanes(s)
 				s.Sync()

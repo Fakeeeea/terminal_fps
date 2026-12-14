@@ -38,8 +38,25 @@ const (
 	PANE_COUNT
 )
 
+type MENUS int8
+
+// MENUS indexes all the various menus in the app, where:
+// MENU_MAIN is the main menu;
+// MENU_EDIT is the level editing menu;
+const (
+	MENU_MAIN MENUS = iota
+	MENU_EDIT
+	MENU_COUNT
+)
+
 // rotSpeed is the amount a player rotates in one press
 const rotSpeed float32 = math.Pi * 0.125
+
+// GameSettings contains information about the game, where:
+// MapSize utilities.Vec2i32 is the expected map size,
+type GameSettings struct {
+	MapSize utilities.Vec2i32
+}
 
 // Instance is an instance of the game,
 // storing current player, loaded map, app_state, and panes
@@ -50,6 +67,10 @@ type Instance struct {
 	loadedMap game.Map
 
 	panes [PANE_COUNT]graphics.Pane
+
+	menus [MENU_COUNT]Menu
+
+	settings GameSettings
 }
 
 // Init creates the various panes and sets up the instance
@@ -60,6 +81,8 @@ func (i *Instance) Init(c tcell.Screen) {
 	i.loadedMap = game.GetExampleMap()
 
 	i.initPanes(c)
+	i.initMenus()
+	i.initSettings()
 }
 
 // initPanes creates the various panes used by the instance
@@ -82,6 +105,26 @@ func (i *Instance) initPanes(c tcell.Screen) {
 		utilities.Vec2i32{0, 0},
 		c)
 	i.panes[PANE_MINIMAP].SetJoins(true, false)
+
+	//todo pane change, pane info
+}
+
+// initMenus creates the various menus used by the instance
+func (i *Instance) initMenus() {
+	i.menus[MENU_MAIN] = NewMenu(
+		&Button{"Play", handlePlay},
+		&Button{"Edit level", handleEdit},
+		&Button{"Quit", handleQuit})
+
+	i.menus[MENU_EDIT] = NewMenu(
+		&Stepper{"Map Size W", &i.settings.MapSize.X, 7, 1001, 2, nil},
+		&Stepper{"Map Size H", &i.settings.MapSize.Y, 7, 1001, 2, nil},
+		&Button{"Go Back", handleBack})
+}
+
+// initSettings inits the settings GameSettings field of Instance
+func (i *Instance) initSettings() {
+	i.settings.MapSize = utilities.Vec2i32{15, 15}
 }
 
 // ResizePanes renews the size of the various panes used by the instance
@@ -119,12 +162,15 @@ func (i *Instance) SetMap(m game.Map) {
 func (i *Instance) Run() {
 	switch i.state {
 	case APP_MENU:
-		//draw menu
+		i.menus[MENU_MAIN].Draw(i.panes[PANE_MENU])
+	case APP_EDIT:
+		i.menus[MENU_EDIT].Draw(i.panes[PANE_MENU])
 	case APP_RUN:
 		i.player.Update(&i.loadedMap)
 		i.loadedMap.UpdateMinimap(utilities.V2f32toV2i32(i.player.Pos))
 
 		if i.loadedMap.IsEnd(utilities.V2f32toV2i32(i.player.Pos)) {
+			i.state = APP_MENU
 			return
 		}
 
@@ -139,21 +185,43 @@ func (i *Instance) Run() {
 
 }
 
-// HandleInput processes user input;
-// moving player and or rotating his player direction
-func (i *Instance) HandleInput(in string) {
-	switch in {
-	case "w", "W":
-		i.player.Press(game.FORWARD)
-	case "s", "S":
-		i.player.Press(game.BACKWARD)
-	case "d", "D":
-		i.player.Press(game.RIGHT)
-	case "a", "A":
-		i.player.Press(game.LEFT)
-	case "q", "Q":
-		i.player.Dir = i.player.Dir.Rotate(-rotSpeed)
-	case "e", "E":
-		i.player.Dir = i.player.Dir.Rotate(rotSpeed)
+// HandleInput processes user input based on APP_STATE;
+// moving player and or rotating his player direction on APP_RUN,
+// or passing down the key event to the menus in APP_MENU or APP_EDIT
+func (i *Instance) HandleInput(ev *tcell.EventKey) {
+	var in string = ev.Str()
+
+	var newState APP_STATE
+	var shouldChange bool
+
+	switch i.state {
+	case APP_MENU:
+		newState, shouldChange = i.menus[MENU_MAIN].HandleKey(ev)
+	case APP_EDIT:
+		newState, shouldChange = i.menus[MENU_EDIT].HandleKey(ev)
+	case APP_RUN:
+		switch in {
+		case "w", "W":
+			i.player.Press(game.FORWARD)
+		case "s", "S":
+			i.player.Press(game.BACKWARD)
+		case "d", "D":
+			i.player.Press(game.RIGHT)
+		case "a", "A":
+			i.player.Press(game.LEFT)
+		case "q", "Q":
+			i.player.Dir = i.player.Dir.Rotate(-rotSpeed)
+		case "e", "E":
+			i.player.Dir = i.player.Dir.Rotate(rotSpeed)
+		}
+	default:
+	}
+
+	if shouldChange {
+		i.state = newState
+
+		if newState == APP_RUN {
+			i.loadedMap = game.GenerateMap(i.settings.MapSize)
+		}
 	}
 }

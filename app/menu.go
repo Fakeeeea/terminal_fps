@@ -1,6 +1,7 @@
 package app
 
 import (
+	"strconv"
 	"terminal_fps/graphics"
 	"terminal_fps/utilities"
 
@@ -51,7 +52,7 @@ type Stepper struct {
 }
 
 // Text returns the button's label
-func (s *Stepper) Text() string { return s.Label }
+func (s *Stepper) Text() string { return s.Label + "- < " + strconv.Itoa(int(*s.Value)) + " >" }
 
 // HandleKey calls the button callback function
 func (s *Stepper) HandleKey(k tcell.Key) (APP_STATE, bool) {
@@ -90,10 +91,10 @@ func (m *Menu) HandleKey(ev *tcell.EventKey) (APP_STATE, bool) {
 	var n int32 = int32(len(m.widgets))
 
 	switch ev.Key() {
-	case tcell.KeyUp:
+	case tcell.KeyUp, tcell.KeyA:
 		m.focused = (m.focused - 1 + n) % n
 		return 0, false
-	case tcell.KeyDown:
+	case tcell.KeyDown, tcell.KeyS:
 		m.focused = (m.focused + 1) % n
 		return 0, false
 	}
@@ -102,17 +103,17 @@ func (m *Menu) HandleKey(ev *tcell.EventKey) (APP_STATE, bool) {
 }
 
 // Draw draws the menu page, with its widgets centered
-func (m *Menu) Draw(p *graphics.Pane) {
+func (m *Menu) Draw(p graphics.Pane) {
 	var sz utilities.Vec2i32 = p.ContentSize()
 	var startY int32 = (sz.Y - int32(len(m.widgets))) / 2
 
 	for i := int32(0); i < int32(len(m.widgets)); i++ {
 		var style tcell.Style = tcell.StyleDefault
 		if i == m.focused {
-			style.Reverse(true)
+			style = style.Reverse(true)
 		}
 		var text string = m.widgets[i].Text()
 		var x int32 = 2
-		p.Print(x, startY*i, text, style)
+		p.Print(x, startY+i, text, style)
 	}
 }

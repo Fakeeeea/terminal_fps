@@ -19,6 +19,7 @@ func GenerateMap(s utilities.Vec2i32) Map {
 		H:     s.Y,
 		Tiles: make([]Tile, s.X*s.Y),
 	}
+	out.Generated = true
 
 	out.initEmptyMap()
 

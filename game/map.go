@@ -25,10 +25,14 @@ const (
 type Map struct {
 	W, H  int32
 	Tiles []Tile
+
+	Generated bool
 }
 
 // GetTile returns the map's tile at p. Returns 1 if outside bounds
 func (m *Map) GetTile(p utilities.Vec2i32) Tile {
+	if !m.Generated { return WALL_OUT }
+
 	if p.X < 0 || p.X >= m.W || p.Y < 0 || p.Y >= m.H {
 		return WALL_OUT
 	}
@@ -99,6 +103,8 @@ func GetExampleMap() Map {
 
 // printMap prints the map to terminal
 func (m *Map) printMap() {
+	if !m.Generated { return }
+
 	for y := int32(0); y < m.H; y++ {
 		for x := int32(0); x < m.W; x++ {
 
