@@ -113,7 +113,7 @@ func (m *Menu) Draw(p graphics.Pane) {
 			style = style.Reverse(true)
 		}
 		var text string = m.widgets[i].Text()
-		var x int32 = 2
+		var x int32 = (sz.X / 2) - int32(len(m.widgets[i].Text())/2)
 		p.Print(x, startY+i, text, style)
 	}
 }

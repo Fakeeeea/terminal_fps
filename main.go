@@ -87,6 +87,10 @@ func main() {
 			s.Clear()
 			instance.Run()
 			s.Show()
+
+			if instance.ShouldQuit() {
+				return
+			}
 		}
 	}
 }

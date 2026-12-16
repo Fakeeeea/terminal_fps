@@ -90,21 +90,20 @@ func (i *Instance) initPanes(c tcell.Screen) {
 	sx, sy := c.Size()
 	sx32, sy32 := int32(sx), int32(sy)
 
-	var ratio float32 = 0.1
-
 	i.panes[PANE_MENU] = graphics.NewPane("mazey", utilities.Vec2i32{sx32, sy32}, utilities.Vec2i32{0, 0}, c)
 
 	i.panes[PANE_GAME] = graphics.NewPane("game",
-		utilities.Vec2i32{sx32 - int32(float32(sx32)*ratio) + 1, sy32},
-		utilities.Vec2i32{int32(float32(sx32)*ratio) - 1, 0},
+		utilities.Vec2i32{sx32 - 11, sy32},
+		utilities.Vec2i32{11, 0},
 		c)
-	i.panes[PANE_GAME].SetJoins(false, true)
+	i.panes[PANE_GAME].SetBorders(graphics.CONN_R|graphics.CONN_L|graphics.CONN_D, 0, 0, 0)
 
+	// minimap and info panes should be max 10 wide content size, so 10x10 minimap and 10xrest info
 	i.panes[PANE_MINIMAP] = graphics.NewPane("minimap",
-		utilities.Vec2i32{int32(float32(sx32) * ratio), sy32},
+		utilities.Vec2i32{12, 12},
 		utilities.Vec2i32{0, 0},
 		c)
-	i.panes[PANE_MINIMAP].SetJoins(true, false)
+	i.panes[PANE_MINIMAP].SetBorders(0, graphics.CONN_R|graphics.CONN_L|graphics.CONN_D, graphics.CONN_D|graphics.CONN_U|graphics.CONN_L, 0)
 
 	//todo pane change, pane info
 }
@@ -132,15 +131,12 @@ func (i *Instance) ResizePanes(c tcell.Screen) {
 	sx, sy := c.Size()
 	sx32, sy32 := int32(sx), int32(sy)
 
-	var ratio float32 = 0.1
-
 	i.panes[PANE_MENU].SetRect(utilities.Vec2i32{sx32, sy32}, utilities.Vec2i32{0, 0})
 
-	i.panes[PANE_GAME].SetRect(utilities.Vec2i32{sx32 - int32(float32(sx32)*ratio) + 1, sy32},
-		utilities.Vec2i32{int32(float32(sx32)*ratio) - 1, 0})
+	i.panes[PANE_GAME].SetRect(utilities.Vec2i32{sx32 - 11, sy32},
+		utilities.Vec2i32{11, 0})
 
-	i.panes[PANE_MINIMAP].SetRect(utilities.Vec2i32{int32(float32(sx32) * ratio), sy32},
-		utilities.Vec2i32{0, 0})
+	// no minimap resize as fixed size 12x12
 }
 
 // SetState sets the app state to state
@@ -224,4 +220,9 @@ func (i *Instance) HandleInput(ev *tcell.EventKey) {
 			i.loadedMap = game.GenerateMap(i.settings.MapSize)
 		}
 	}
+}
+
+// ShouldQuit returns true if APP_STATE is set to APP_CLOSE
+func (i *Instance) ShouldQuit() bool {
+	return i.state == APP_CLOSE
 }
