@@ -16,6 +16,12 @@ type Widget interface {
 	HandleKey(k tcell.Key) (APP_STATE, bool)
 }
 
+// TextElement is an interface implementing a
+// Text() function, returning the label
+type TextElement interface {
+	Text() string
+}
+
 // Button holds information about a button, where:
 // Label string : label of the button;
 // Action func() APP_STATE : callback func returning next APP_STATE
@@ -39,7 +45,7 @@ func (b *Button) HandleKey(k tcell.Key) (APP_STATE, bool) {
 }
 
 // Stepper holds information about a stepper, where:
-// Label string : label of the button;
+// Label string : label of the stepper;
 // Value *int32 : ptr to the value to edit;
 // Min, Max, Step int32 : min allowed value, max allowed value, step
 // OnChange func() : optional function to call when a change happens
@@ -72,11 +78,11 @@ func (s *Stepper) HandleKey(k tcell.Key) (APP_STATE, bool) {
 }
 
 // Menu holds information about the menu, where:
-// widgets []Widget : holds the various page widgets
-// focused int32 : holds the currently focused button
+// widgets []Widget : holds the various page widgets (Interactable)
+// focused int32 : holds the currently focused widget
 type Menu struct {
-	widgets []Widget
-	focused int32
+	widgets      []Widget
+	focused      int32
 }
 
 // NewMenu returns a new menu with the set title and widgets
@@ -102,8 +108,8 @@ func (m *Menu) HandleKey(ev *tcell.EventKey) (APP_STATE, bool) {
 	return m.widgets[m.focused].HandleKey(ev.Key())
 }
 
-// Draw draws the menu page, with its widgets centered
-func (m *Menu) Draw(p graphics.Pane) {
+// DrawWidgets draws the menu page, with its widgets centered
+func (m *Menu) DrawWidgets(p graphics.Pane) {
 	var sz utilities.Vec2i32 = p.ContentSize()
 	var startY int32 = (sz.Y - int32(len(m.widgets))) / 2
 

@@ -90,22 +90,39 @@ func (i *Instance) initPanes(c tcell.Screen) {
 	sx, sy := c.Size()
 	sx32, sy32 := int32(sx), int32(sy)
 
-	i.panes[PANE_MENU] = graphics.NewPane("mazey", utilities.Vec2i32{sx32, sy32}, utilities.Vec2i32{0, 0}, c)
+	i.panes[PANE_MENU] = graphics.NewPane("mazey",
+		utilities.Vec2i32{sx32, sy32},
+		utilities.Vec2i32{0, 0},
+		c)
 
 	i.panes[PANE_GAME] = graphics.NewPane("game",
 		utilities.Vec2i32{sx32 - 11, sy32},
 		utilities.Vec2i32{11, 0},
 		c)
-	i.panes[PANE_GAME].SetBorders(graphics.CONN_R|graphics.CONN_L|graphics.CONN_D, 0, 0, 0)
+	i.panes[PANE_GAME].SetBorders(graphics.CONN_R|graphics.CONN_L|graphics.CONN_D,
+		0,
+		0,
+		0)
 
 	// minimap and info panes should be max 10 wide content size, so 10x10 minimap and 10xrest info
 	i.panes[PANE_MINIMAP] = graphics.NewPane("minimap",
 		utilities.Vec2i32{12, 12},
 		utilities.Vec2i32{0, 0},
 		c)
-	i.panes[PANE_MINIMAP].SetBorders(0, graphics.CONN_R|graphics.CONN_L|graphics.CONN_D, graphics.CONN_D|graphics.CONN_U|graphics.CONN_L, 0)
+	i.panes[PANE_MINIMAP].SetBorders(0,
+		graphics.CONN_R|graphics.CONN_L|graphics.CONN_D,
+		graphics.CONN_D|graphics.CONN_U|graphics.CONN_L,
+		graphics.CONN_D|graphics.CONN_U|graphics.CONN_R)
 
-	//todo pane change, pane info
+	i.panes[PANE_INFO] = graphics.NewPane("info",
+		utilities.Vec2i32{0, sy32 - 11},
+		utilities.Vec2i32{0, 11},
+		c)
+
+	i.panes[PANE_INFO].SetBorders(graphics.CONN_R|graphics.CONN_U|graphics.CONN_D,
+		graphics.CONN_D|graphics.CONN_U|graphics.CONN_L,
+		graphics.CONN_L|graphics.CONN_U|graphics.CONN_R,
+		0)
 }
 
 // initMenus creates the various menus used by the instance
@@ -131,12 +148,16 @@ func (i *Instance) ResizePanes(c tcell.Screen) {
 	sx, sy := c.Size()
 	sx32, sy32 := int32(sx), int32(sy)
 
-	i.panes[PANE_MENU].SetRect(utilities.Vec2i32{sx32, sy32}, utilities.Vec2i32{0, 0})
+	i.panes[PANE_MENU].SetRect(utilities.Vec2i32{sx32, sy32},
+		utilities.Vec2i32{0, 0})
 
 	i.panes[PANE_GAME].SetRect(utilities.Vec2i32{sx32 - 11, sy32},
 		utilities.Vec2i32{11, 0})
 
 	// no minimap resize as fixed size 12x12
+
+	i.panes[PANE_INFO].SetRect(utilities.Vec2i32{12, sy32 - 11},
+		utilities.Vec2i32{0, 11})
 }
 
 // SetState sets the app state to state
@@ -158,9 +179,9 @@ func (i *Instance) SetMap(m game.Map) {
 func (i *Instance) Run() {
 	switch i.state {
 	case APP_MENU:
-		i.menus[MENU_MAIN].Draw(i.panes[PANE_MENU])
+		i.menus[MENU_MAIN].DrawWidgets(i.panes[PANE_MENU])
 	case APP_EDIT:
-		i.menus[MENU_EDIT].Draw(i.panes[PANE_MENU])
+		i.menus[MENU_EDIT].DrawWidgets(i.panes[PANE_MENU])
 	case APP_RUN:
 		i.player.Update(&i.loadedMap)
 		i.loadedMap.UpdateMinimap(utilities.V2f32toV2i32(i.player.Pos))
@@ -175,8 +196,9 @@ func (i *Instance) Run() {
 
 		i.panes[PANE_GAME].DrawBorders()
 		i.panes[PANE_MINIMAP].DrawBorders()
+		i.panes[PANE_INFO].DrawBorders()
 	case APP_CLOSE:
-		//exit
+		return
 	}
 
 }
