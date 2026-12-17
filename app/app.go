@@ -52,12 +52,6 @@ const (
 // rotSpeed is the amount a player rotates in one press
 const rotSpeed float32 = math.Pi * 0.125
 
-// GameSettings contains information about the game, where:
-// MapSize utilities.Vec2i32 is the expected map size,
-type GameSettings struct {
-	MapSize utilities.Vec2i32
-}
-
 // Instance is an instance of the game,
 // storing current player, loaded map, app_state, and panes
 type Instance struct {
@@ -70,8 +64,6 @@ type Instance struct {
 
 	menus [MENU_COUNT]Menu
 
-	settings GameSettings
-
 	gameInfo game.GameInfo
 }
 
@@ -81,10 +73,10 @@ func (i *Instance) Init(c tcell.Screen) {
 
 	i.player = game.NewPlayer(utilities.Vec2f32{1.5, 1.5}, utilities.Vec2f32{1, 0})
 	i.loadedMap = game.GetExampleMap()
+	i.gameInfo = game.NewGameInfo()
 
 	i.initPanes(c)
 	i.initMenus()
-	i.initSettings()
 }
 
 // initPanes creates the various panes used by the instance
@@ -98,17 +90,17 @@ func (i *Instance) initPanes(c tcell.Screen) {
 		c)
 
 	i.panes[PANE_GAME] = graphics.NewPane("game",
-		utilities.Vec2i32{sx32 - 11, sy32},
-		utilities.Vec2i32{11, 0},
+		utilities.Vec2i32{sx32 - 16, sy32},
+		utilities.Vec2i32{16, 0},
 		c)
 	i.panes[PANE_GAME].SetBorders(graphics.CONN_R|graphics.CONN_L|graphics.CONN_D,
 		0,
 		0,
 		0)
 
-	// minimap and info panes should be max 10 wide content size, so 10x10 minimap and 10xrest info
+	// minimap and info panes should be max 15 wide content size, so 15x15 minimap and 15 x rest info
 	i.panes[PANE_MINIMAP] = graphics.NewPane("minimap",
-		utilities.Vec2i32{12, 12},
+		utilities.Vec2i32{17, 17},
 		utilities.Vec2i32{0, 0},
 		c)
 	i.panes[PANE_MINIMAP].SetBorders(0,
@@ -117,8 +109,8 @@ func (i *Instance) initPanes(c tcell.Screen) {
 		graphics.CONN_D|graphics.CONN_U|graphics.CONN_R)
 
 	i.panes[PANE_INFO] = graphics.NewPane("info",
-		utilities.Vec2i32{0, sy32 - 11},
-		utilities.Vec2i32{0, 11},
+		utilities.Vec2i32{0, sy32 - 16},
+		utilities.Vec2i32{0, 16},
 		c)
 
 	i.panes[PANE_INFO].SetBorders(graphics.CONN_R|graphics.CONN_U|graphics.CONN_D,
@@ -135,14 +127,9 @@ func (i *Instance) initMenus() {
 		&Button{"Quit", handleQuit})
 
 	i.menus[MENU_EDIT] = NewMenu(
-		&Stepper{"Map Size W", &i.settings.MapSize.X, 7, 1001, 2, nil},
-		&Stepper{"Map Size H", &i.settings.MapSize.Y, 7, 1001, 2, nil},
+		&Stepper{"Map Size W", &i.gameInfo.MazeSize.X, 7, 1001, 2, nil},
+		&Stepper{"Map Size H", &i.gameInfo.MazeSize.Y, 7, 1001, 2, nil},
 		&Button{"Go Back", handleBack})
-}
-
-// initSettings inits the settings GameSettings field of Instance
-func (i *Instance) initSettings() {
-	i.settings.MapSize = utilities.Vec2i32{15, 15}
 }
 
 // ResizePanes renews the size of the various panes used by the instance
@@ -153,13 +140,13 @@ func (i *Instance) ResizePanes(c tcell.Screen) {
 	i.panes[PANE_MENU].SetRect(utilities.Vec2i32{sx32, sy32},
 		utilities.Vec2i32{0, 0})
 
-	i.panes[PANE_GAME].SetRect(utilities.Vec2i32{sx32 - 11, sy32},
-		utilities.Vec2i32{11, 0})
+	i.panes[PANE_GAME].SetRect(utilities.Vec2i32{sx32 - 16, sy32},
+		utilities.Vec2i32{16, 0})
 
-	// no minimap resize as fixed size 12x12
+	// no minimap resize as fixed size 17x17 ( 15 content size )
 
-	i.panes[PANE_INFO].SetRect(utilities.Vec2i32{12, sy32 - 11},
-		utilities.Vec2i32{0, 11})
+	i.panes[PANE_INFO].SetRect(utilities.Vec2i32{17, sy32 - 16},
+		utilities.Vec2i32{0, 16})
 }
 
 // SetState sets the app state to state
@@ -242,7 +229,7 @@ func (i *Instance) HandleInput(ev *tcell.EventKey) {
 		i.state = newState
 
 		if newState == APP_RUN {
-			i.loadedMap = game.GenerateMap(i.settings.MapSize)
+			i.loadedMap = game.GenerateMap(i.gameInfo.MazeSize)
 
 			i.gameInfo.LogStart()
 			i.gameInfo.MazeSize = utilities.Vec2i32{i.loadedMap.W, i.loadedMap.H}

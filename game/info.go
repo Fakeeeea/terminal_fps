@@ -23,7 +23,7 @@ func NewGameInfo() GameInfo {
 		Start:       time.Now(),
 		TotalStones: 0,
 		FoundStones: 0,
-		MazeSize:    utilities.Vec2i32{X: 0, Y: 0},
+		MazeSize:    utilities.Vec2i32{X: 15, Y: 15},
 	}
 }
 
