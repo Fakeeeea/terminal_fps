@@ -71,6 +71,8 @@ type Instance struct {
 	menus [MENU_COUNT]Menu
 
 	settings GameSettings
+
+	gameInfo game.GameInfo
 }
 
 // Init creates the various panes and sets up the instance
@@ -193,6 +195,7 @@ func (i *Instance) Run() {
 
 		graphics.Raycast(i.player, i.loadedMap, i.panes[PANE_GAME])
 		graphics.DrawMinimap(i.player, i.loadedMap, i.panes[PANE_MINIMAP])
+		graphics.DrawInfo(i.gameInfo, i.panes[PANE_INFO])
 
 		i.panes[PANE_GAME].DrawBorders()
 		i.panes[PANE_MINIMAP].DrawBorders()
@@ -240,6 +243,9 @@ func (i *Instance) HandleInput(ev *tcell.EventKey) {
 
 		if newState == APP_RUN {
 			i.loadedMap = game.GenerateMap(i.settings.MapSize)
+
+			i.gameInfo.LogStart()
+			i.gameInfo.MazeSize = utilities.Vec2i32{i.loadedMap.W, i.loadedMap.H}
 		}
 	}
 }
