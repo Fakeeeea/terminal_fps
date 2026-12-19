@@ -9,7 +9,7 @@ import (
 	"github.com/gdamore/tcell/v3"
 )
 
-// Draw prints out game info in p, like menu's do it.
+// DrawInfo prints out game info in p, like menu's do it.
 func DrawInfo(g game.GameInfo, p Pane) {
 	const elements int32 = 3
 

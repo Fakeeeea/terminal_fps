@@ -82,7 +82,7 @@ func (m *Map) IsEnd(p utilities.Vec2i32) bool {
 // IsStone checks whenever a map's tile is a TILE_STONE tile or not.
 func (m *Map) IsStone(p utilities.Vec2i32) bool {
 	var tile Tile = m.GetTile(p)
-	if tile == TILE_STONE {
+	if tile == TILE_STONE || tile == STONE_SEEN {
 		return true
 	}
 	return false

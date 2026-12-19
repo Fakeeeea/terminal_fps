@@ -15,11 +15,13 @@ type APP_STATE int8
 // APP_MENU when the user is in the menu
 // APP_EDIT when the user is editing the level
 // APP_RUN when the user is actively in a game
+// APP_WON when the user has just finished a game, and not returned to menu yet
 // APP_CLOSE when the user has quit the application
 const (
 	APP_MENU APP_STATE = iota
 	APP_EDIT
 	APP_RUN
+	APP_WON
 	APP_CLOSE
 )
 
@@ -176,9 +178,21 @@ func (i *Instance) Run() {
 		i.player.Update(&i.loadedMap)
 		i.loadedMap.UpdateMinimap(utilities.V2f32toV2i32(i.player.Pos))
 
+		// todo add victory sequence
 		if i.loadedMap.IsEnd(utilities.V2f32toV2i32(i.player.Pos)) {
-			i.state = APP_MENU
+			i.state = APP_WON
 			return
+		}
+
+		if i.gameInfo.FoundStones == i.gameInfo.TotalStones {
+			i.state = APP_WON
+			return
+		}
+
+		// todo add stone found sequence
+		if i.loadedMap.IsStone(utilities.V2f32toV2i32(i.player.Pos)) {
+			i.loadedMap.SetTile(utilities.V2f32toV2i32(i.player.Pos), game.AIR_SEEN)
+			i.gameInfo.FoundStones++
 		}
 
 		graphics.Raycast(i.player, i.loadedMap, i.panes[PANE_GAME])
@@ -188,6 +202,8 @@ func (i *Instance) Run() {
 		i.panes[PANE_GAME].DrawBorders()
 		i.panes[PANE_MINIMAP].DrawBorders()
 		i.panes[PANE_INFO].DrawBorders()
+	case APP_WON:
+
 	case APP_CLOSE:
 		return
 	}
