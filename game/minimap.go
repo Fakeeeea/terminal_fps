@@ -8,14 +8,16 @@ const vIEW_DISTANCE int32 = int32(5)
 // or END_SEEN if it's the end tile
 func (m *Map) UpdateVisited(p utilities.Vec2i32) {
 
-	var t Tile = m.GetTile(p);
+	var t Tile = m.GetTile(p)
 
-	if t == AIR_SEEN || t == END_SEEN {
+	if t == AIR_SEEN || t == END_SEEN || t == STONE_SEEN {
 		return
 	}
 
 	if t == TILE_END {
 		m.SetTile(p, END_SEEN)
+	} else if t == TILE_STONE {
+		m.SetTile(p, STONE_SEEN)
 	} else {
 		m.SetTile(p, AIR_SEEN)
 	}

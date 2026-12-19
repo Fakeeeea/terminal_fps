@@ -230,7 +230,8 @@ func (i *Instance) HandleInput(ev *tcell.EventKey) {
 		i.state = newState
 
 		if newState == APP_RUN {
-			i.loadedMap = game.GenerateMap(i.gameInfo.MazeSize)
+			//i.loadedMap = game.GenerateMapL(i.gameInfo.MazeSize)
+			i.loadedMap = game.GenerateMapS(i.gameInfo.MazeSize, i.gameInfo.TotalStones)
 
 			i.gameInfo.LogStart()
 			i.gameInfo.MazeSize = utilities.Vec2i32{i.loadedMap.W, i.loadedMap.H}

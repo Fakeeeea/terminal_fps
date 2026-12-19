@@ -5,8 +5,8 @@ import (
 	"terminal_fps/utilities"
 )
 
-// GenerateMap generates a Map of size s
-func GenerateMap(s utilities.Vec2i32) Map {
+// GenerateMapL generates a Map of size s, with the farthest tile set to END
+func GenerateMapL(s utilities.Vec2i32) Map {
 	if s.X%2 == 0 {
 		s.X++
 	}
@@ -28,6 +28,33 @@ func GenerateMap(s utilities.Vec2i32) Map {
 	out.genCleanup()
 
 	out.SetTile(out.findFarthestTile(start), TILE_END)
+
+	return out
+}
+
+// GenerateMapS generates a Map of size s, placing N stones around
+func GenerateMapS(s utilities.Vec2i32, n int32) Map {
+	if s.X%2 == 0 {
+		s.X++
+	}
+	if s.Y%2 == 0 {
+		s.Y++
+	}
+
+	var out Map = Map{
+		W:     s.X,
+		H:     s.Y,
+		Tiles: make([]Tile, s.X*s.Y),
+	}
+	out.Generated = true
+
+	out.initEmptyMap()
+
+	var start utilities.Vec2i32 = utilities.Vec2i32{1, 1}
+	out.primsGen(start)
+	out.genCleanup()
+
+	out.spawnStones(n, start)
 
 	return out
 }
@@ -180,7 +207,7 @@ func (m *Map) travelTileD(comingFrom utilities.Vec2i32, currentTile utilities.Ve
 	}
 
 	if !hasTraveled {
-		deadEnds = append(deadEnds, comingFrom)
+		deadEnds = append(deadEnds, currentTile)
 	}
 
 	return deadEnds

@@ -20,6 +20,7 @@ const (
 	TILE_END
 	TILE_VISITED_GEN
 	TILE_STONE
+	STONE_SEEN
 )
 
 // Map represents a map as a collection of tiles of size W * H
@@ -46,7 +47,7 @@ func (m *Map) GetTile(p utilities.Vec2i32) Tile {
 func (m *Map) IsWalkable(p utilities.Vec2i32) bool {
 	var tile Tile = m.GetTile(p)
 
-	if tile == AIR || tile == AIR_SEEN || tile == TILE_END || tile == END_SEEN || tile == TILE_STONE {
+	if tile == AIR || tile == AIR_SEEN || tile == TILE_END || tile == END_SEEN || tile == TILE_STONE || tile == STONE_SEEN {
 		return true
 	}
 
