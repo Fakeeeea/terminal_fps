@@ -129,6 +129,7 @@ func (i *Instance) initMenus() {
 	i.menus[MENU_EDIT] = NewMenu(
 		&Stepper{"Map Size W", &i.gameInfo.MazeSize.X, 7, 1001, 2, nil},
 		&Stepper{"Map Size H", &i.gameInfo.MazeSize.Y, 7, 1001, 2, nil},
+		&Stepper{"Stones", &i.gameInfo.TotalStones, 1, 1001, 1, nil},
 		&Button{"Go Back", handleBack})
 }
 

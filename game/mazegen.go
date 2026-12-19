@@ -121,22 +121,87 @@ func (m *Map) updateLeavesSlice(leaves *[]utilities.Vec2i32, p utilities.Vec2i32
 	}
 }
 
+// spawnStones places n stones at dead ends through the map, avoiding starting position "p"
+// if dead ends count is lower than stones count, stones count is reduced to match dead ends count, -1
+func (m *Map) spawnStones(n int32, p utilities.Vec2i32) {
+	// A dead end is any tile that has 3 non-walkable tiles around it.
+	// The only illegal position, if it is a dead-end, is the starting position.
+
+	var deadEnds []utilities.Vec2i32 = m.listDeadEnds()
+
+	if len(deadEnds) == int(n) {
+		n = int32(len(deadEnds)) - 1
+	}
+
+	for i := int32(0); i < n; i++ {
+		var newPos = p
+		for newPos == p {
+			newPos = deadEnds[rand.IntN(len(deadEnds))]
+		}
+		m.SetTile(newPos, TILE_STONE)
+	}
+}
+
+// listDeadEnds returns a slice with the positions of all the various dead-ends.
+func (m *Map) listDeadEnds() []utilities.Vec2i32 {
+	var startPos utilities.Vec2i32 = utilities.Vec2i32{1, 1}
+
+	return m.travelTileD(startPos, startPos)
+}
+
+// travelTileD tries to travel in a direction different from the coming from direction.
+// It returns the farthest traveled tile, together with a found deadEnds.
+// base case: cannot move in any direction that isn't the coming from direction
+// recursive case: can move to some direction that isn't the coming from direction,
+// try to move in one direction, when recursive case returns dead-ends, append then to own dead-ends slice.
+// at the end, return own dead-end slice, having both own and all inner recursive branches dead-ends.
+func (m *Map) travelTileD(comingFrom utilities.Vec2i32, currentTile utilities.Vec2i32) []utilities.Vec2i32 {
+	var deadEnds []utilities.Vec2i32
+
+	var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
+		{0, 1},
+		{1, 0},
+		{0, -1},
+		{-1, 0}}
+
+	var hasTraveled bool = false
+
+	for i := 0; i < 4; i++ {
+		var newPos utilities.Vec2i32 = utilities.Add(currentTile, dirs[i])
+		if newPos == comingFrom {
+			continue
+		}
+
+		if m.IsWalkable(newPos) {
+			hasTraveled = true
+
+			deadEnds = append(deadEnds, m.travelTileD(currentTile, newPos)...)
+		}
+	}
+
+	if !hasTraveled {
+		deadEnds = append(deadEnds, comingFrom)
+	}
+
+	return deadEnds
+}
+
 // findFarthestTile returns the farthest tile in Map from p
 func (m *Map) findFarthestTile(p utilities.Vec2i32) utilities.Vec2i32 {
 	var farthest utilities.Vec2i32
 
-	farthest, _ = m.travelTile(p, p)
+	farthest, _ = m.travelTileL(p, p)
 
 	return farthest
 }
 
-// travelTile tries to travel in a direction different from the coming from direction.
+// travelTileL tries to travel in a direction different from the coming from direction.
 // It returns the farthest traveled tile, and amount traveled from first call.
 // base case: cannot move in any direction that isn't the coming from direction
 // recursive case: can move to some direction that isn't the coming from direction,
 // try to move in one direction and see the end result of length. if it's higher than
 // on other directions, store.
-func (m *Map) travelTile(comingFrom utilities.Vec2i32, currentTile utilities.Vec2i32) (utilities.Vec2i32, int32) {
+func (m *Map) travelTileL(comingFrom utilities.Vec2i32, currentTile utilities.Vec2i32) (utilities.Vec2i32, int32) {
 	var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
 		{0, 1},
 		{1, 0},
@@ -156,7 +221,7 @@ func (m *Map) travelTile(comingFrom utilities.Vec2i32, currentTile utilities.Vec
 		var currentPos utilities.Vec2i32
 
 		if m.IsWalkable(newPos) {
-			currentPos, currentTravel = m.travelTile(currentTile, newPos)
+			currentPos, currentTravel = m.travelTileL(currentTile, newPos)
 			currentTravel++
 
 			if currentTravel > maxTraveled {

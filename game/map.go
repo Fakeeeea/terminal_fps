@@ -19,6 +19,7 @@ const (
 	WALL_GREEN
 	TILE_END
 	TILE_VISITED_GEN
+	TILE_STONE
 )
 
 // Map represents a map as a collection of tiles of size W * H
@@ -31,7 +32,9 @@ type Map struct {
 
 // GetTile returns the map's tile at p. Returns 1 if outside bounds
 func (m *Map) GetTile(p utilities.Vec2i32) Tile {
-	if !m.Generated { return WALL_OUT }
+	if !m.Generated {
+		return WALL_OUT
+	}
 
 	if p.X < 0 || p.X >= m.W || p.Y < 0 || p.Y >= m.H {
 		return WALL_OUT
@@ -43,7 +46,7 @@ func (m *Map) GetTile(p utilities.Vec2i32) Tile {
 func (m *Map) IsWalkable(p utilities.Vec2i32) bool {
 	var tile Tile = m.GetTile(p)
 
-	if tile == AIR || tile == AIR_SEEN || tile == TILE_END || tile == END_SEEN {
+	if tile == AIR || tile == AIR_SEEN || tile == TILE_END || tile == END_SEEN || tile == TILE_STONE {
 		return true
 	}
 
@@ -70,6 +73,15 @@ func (m *Map) SetTile(p utilities.Vec2i32, t Tile) {
 func (m *Map) IsEnd(p utilities.Vec2i32) bool {
 	var tile Tile = m.GetTile(p)
 	if tile == TILE_END || tile == END_SEEN {
+		return true
+	}
+	return false
+}
+
+// IsStone checks whenever a map's tile is a TILE_STONE tile or not.
+func (m *Map) IsStone(p utilities.Vec2i32) bool {
+	var tile Tile = m.GetTile(p)
+	if tile == TILE_STONE {
 		return true
 	}
 	return false
@@ -103,7 +115,9 @@ func GetExampleMap() Map {
 
 // printMap prints the map to terminal
 func (m *Map) printMap() {
-	if !m.Generated { return }
+	if !m.Generated {
+		return
+	}
 
 	for y := int32(0); y < m.H; y++ {
 		for x := int32(0); x < m.W; x++ {
