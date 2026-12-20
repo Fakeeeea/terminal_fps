@@ -32,11 +32,15 @@ type PANES int8
 // PANE_GAME is the raycasted, game pane;
 // PANE_MINIMAP is the minimap small pane;
 // PANE_INFO is the extra info pane underneath minimap;
+// PANE_TOP_OVERLAY is the announcements' pane, "children" of the game pane
+// PANE_TOP_OVERLAY_BIG is the announcement's pane, but bigger
 const (
 	PANE_MENU PANES = iota
 	PANE_GAME
 	PANE_MINIMAP
 	PANE_INFO
+	PANE_TOP_OVERLAY
+	PANE_TOP_OVERLAY_BIG
 	PANE_COUNT
 )
 
@@ -86,39 +90,47 @@ func (i *Instance) initPanes(c tcell.Screen) {
 	sx, sy := c.Size()
 	sx32, sy32 := int32(sx), int32(sy)
 
-	i.panes[PANE_MENU] = graphics.NewPane("mazey",
+	// note: -1s are to overlap
+	var minimapSize utilities.Vec2i32 = utilities.Vec2i32{17, 17}
+	var minimapPos utilities.Vec2i32 = utilities.Vec2i32{0, 0}
+	var infoSize utilities.Vec2i32 = utilities.Vec2i32{minimapSize.X, sy32 - minimapSize.Y - 1}
+	var infoPos utilities.Vec2i32 = utilities.Vec2i32{0, minimapSize.Y - 1}
+	var gameSize utilities.Vec2i32 = utilities.Vec2i32{sx32 - minimapSize.X - 1, sy32}
+	var gamePos utilities.Vec2i32 = utilities.Vec2i32{minimapSize.X - 1, 0}
+
+	i.panes[PANE_MENU] = graphics.NewPane("mazegame",
 		utilities.Vec2i32{sx32, sy32},
 		utilities.Vec2i32{0, 0},
 		c)
 
-	i.panes[PANE_GAME] = graphics.NewPane("game",
-		utilities.Vec2i32{sx32 - 16, sy32},
-		utilities.Vec2i32{16, 0},
-		c)
+	i.panes[PANE_GAME] = graphics.NewPane("game", gameSize, gamePos, c)
 	i.panes[PANE_GAME].SetBorders(graphics.CONN_R|graphics.CONN_L|graphics.CONN_D,
 		0,
 		0,
 		0)
 
 	// minimap and info panes should be max 15 wide content size, so 15x15 minimap and 15 x rest info
-	i.panes[PANE_MINIMAP] = graphics.NewPane("minimap",
-		utilities.Vec2i32{17, 17},
-		utilities.Vec2i32{0, 0},
-		c)
+	i.panes[PANE_MINIMAP] = graphics.NewPane("minimap", minimapSize, minimapPos, c)
 	i.panes[PANE_MINIMAP].SetBorders(0,
 		graphics.CONN_R|graphics.CONN_L|graphics.CONN_D,
 		graphics.CONN_D|graphics.CONN_U|graphics.CONN_L,
 		graphics.CONN_D|graphics.CONN_U|graphics.CONN_R)
 
-	i.panes[PANE_INFO] = graphics.NewPane("info",
-		utilities.Vec2i32{0, sy32 - 16},
-		utilities.Vec2i32{0, 16},
-		c)
-
+	i.panes[PANE_INFO] = graphics.NewPane("info", infoSize, infoPos, c)
 	i.panes[PANE_INFO].SetBorders(graphics.CONN_R|graphics.CONN_U|graphics.CONN_D,
 		graphics.CONN_D|graphics.CONN_U|graphics.CONN_L,
 		graphics.CONN_L|graphics.CONN_U|graphics.CONN_R,
 		0)
+
+	//big ann. and ann. should take 90% of game width. small takes 5 cols; big takes 15 cols
+
+	var announcementSize = utilities.Vec2i32{int32(0.9 * float32(gameSize.X)), 5}
+	var announcementPos = utilities.Vec2i32{gamePos.X + (gameSize.X-announcementSize.X)/2, 2}
+	var announcementSizeB = utilities.Vec2i32{announcementSize.X, 15}
+	var announcementPosB = announcementPos
+
+	i.panes[PANE_TOP_OVERLAY] = graphics.NewPane("announcement", announcementSize, announcementPos, c)
+	i.panes[PANE_TOP_OVERLAY_BIG] = graphics.NewPane("announcement", announcementSizeB, announcementPosB, c)
 }
 
 // initMenus creates the various menus used by the instance
@@ -140,16 +152,32 @@ func (i *Instance) ResizePanes(c tcell.Screen) {
 	sx, sy := c.Size()
 	sx32, sy32 := int32(sx), int32(sy)
 
+	// note: -1s are to overlap
+	var minimapSize utilities.Vec2i32 = utilities.Vec2i32{17, 17}
+	var infoSize utilities.Vec2i32 = utilities.Vec2i32{minimapSize.X, sy32 - minimapSize.Y - 1}
+	var infoPos utilities.Vec2i32 = utilities.Vec2i32{0, minimapSize.Y - 1}
+	var gameSize utilities.Vec2i32 = utilities.Vec2i32{sx32 - minimapSize.X - 1, sy32}
+	var gamePos utilities.Vec2i32 = utilities.Vec2i32{minimapSize.X - 1, 0}
+
 	i.panes[PANE_MENU].SetRect(utilities.Vec2i32{sx32, sy32},
 		utilities.Vec2i32{0, 0})
 
-	i.panes[PANE_GAME].SetRect(utilities.Vec2i32{sx32 - 16, sy32},
-		utilities.Vec2i32{16, 0})
+	i.panes[PANE_GAME].SetRect(gameSize, gamePos)
 
 	// no minimap resize as fixed size 17x17 ( 15 content size )
 
-	i.panes[PANE_INFO].SetRect(utilities.Vec2i32{17, sy32 - 16},
-		utilities.Vec2i32{0, 16})
+	i.panes[PANE_INFO].SetRect(infoSize, infoPos)
+
+	// minimap and info panes should be max 15 wide content size, so 15x15 minimap and 15 x rest info
+	// big ann. and ann. should take 90% of game width. small takes 5 cols; big takes 15 cols
+
+	var announcementSize = utilities.Vec2i32{int32(0.9 * float32(gameSize.X)), 5}
+	var announcementPos = utilities.Vec2i32{gamePos.X + (gameSize.X-announcementSize.X)/2, 2}
+	var announcementSizeB = utilities.Vec2i32{announcementSize.X, 15}
+	var announcementPosB = announcementPos
+
+	i.panes[PANE_TOP_OVERLAY].SetRect(announcementSize, announcementPos)
+	i.panes[PANE_TOP_OVERLAY_BIG].SetRect(announcementSizeB, announcementPosB)
 }
 
 // SetState sets the app state to state
@@ -178,9 +206,9 @@ func (i *Instance) Run() {
 		i.player.Update(&i.loadedMap)
 		i.loadedMap.UpdateMinimap(utilities.V2f32toV2i32(i.player.Pos))
 
-		// todo add victory sequence
 		if i.loadedMap.IsEnd(utilities.V2f32toV2i32(i.player.Pos)) {
 			i.state = APP_WON
+			i.gameInfo.LogEnd()
 			return
 		}
 
@@ -204,6 +232,16 @@ func (i *Instance) Run() {
 		i.panes[PANE_INFO].DrawBorders()
 	case APP_WON:
 
+		graphics.Raycast(i.player, i.loadedMap, i.panes[PANE_GAME])
+		graphics.DrawMinimap(i.player, i.loadedMap, i.panes[PANE_MINIMAP])
+		graphics.DrawInfo(i.gameInfo, i.panes[PANE_INFO])
+
+		i.panes[PANE_GAME].DrawBorders()
+		i.panes[PANE_MINIMAP].DrawBorders()
+		i.panes[PANE_INFO].DrawBorders()
+
+		graphics.DrawWin(i.gameInfo, i.panes[PANE_TOP_OVERLAY_BIG])
+		i.panes[PANE_TOP_OVERLAY_BIG].DrawBorders()
 	case APP_CLOSE:
 		return
 	}

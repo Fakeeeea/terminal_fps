@@ -81,8 +81,8 @@ func (s *Stepper) HandleKey(k tcell.Key) (APP_STATE, bool) {
 // widgets []Widget : holds the various page widgets (Interactable)
 // focused int32 : holds the currently focused widget
 type Menu struct {
-	widgets      []Widget
-	focused      int32
+	widgets []Widget
+	focused int32
 }
 
 // NewMenu returns a new menu with the set title and widgets
