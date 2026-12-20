@@ -14,7 +14,7 @@ import (
 // text is centered
 func DrawWin(g game.GameInfo, p Pane) {
 
-	const elements int32 = 6 // You win! ; 2 buffer cols ; Total time ; Total stones ; Maze size
+	const elements int32 = 7 // You win! ; 2 buffer cols ; Total time ; Total stones ; Maze size ; Press enter
 
 	var sz utilities.Vec2i32 = p.ContentSize()
 	var startY int32 = (sz.Y - elements) / 2
@@ -35,6 +35,8 @@ func DrawWin(g game.GameInfo, p Pane) {
 	p.Print(getStart(stonesTxt), startY+4, stonesTxt, style)
 	var mazeTxt string = fmt.Sprintf("Maze size: W:%d , H:%d", g.MazeSize.X, g.MazeSize.Y)
 	p.Print(getStart(mazeTxt), startY+5, mazeTxt, style)
+	var EnterTxt string = "press Enter to return to menu"
+	p.Print(getStart(EnterTxt), startY+6, EnterTxt, style)
 }
 
 // DrawInfo prints out game info in p, like menu's do it.

@@ -22,7 +22,7 @@ type GameInfo struct {
 func NewGameInfo() GameInfo {
 	return GameInfo{
 		Start:       time.Now(),
-		TotalStones: 0,
+		TotalStones: 3,
 		FoundStones: 0,
 		MazeSize:    utilities.Vec2i32{X: 15, Y: 15},
 		End:         time.Now(),

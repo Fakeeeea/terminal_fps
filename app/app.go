@@ -217,7 +217,6 @@ func (i *Instance) Run() {
 			return
 		}
 
-		// todo add stone found sequence
 		if i.loadedMap.IsStone(utilities.V2f32toV2i32(i.player.Pos)) {
 			i.loadedMap.SetTile(utilities.V2f32toV2i32(i.player.Pos), game.AIR_SEEN)
 			i.gameInfo.FoundStones++
@@ -277,6 +276,10 @@ func (i *Instance) HandleInput(ev *tcell.EventKey) {
 		case "e", "E":
 			i.player.Dir = i.player.Dir.Rotate(rotSpeed)
 		}
+	case APP_WON:
+		if ev.Key() == tcell.KeyEnter {
+			i.resetInstance()
+		}
 	default:
 	}
 
@@ -291,6 +294,13 @@ func (i *Instance) HandleInput(ev *tcell.EventKey) {
 			i.gameInfo.MazeSize = utilities.Vec2i32{i.loadedMap.W, i.loadedMap.H}
 		}
 	}
+}
+
+// resetInstance brings the instance back to initial state, as if no game was played
+func (i *Instance) resetInstance() {
+	i.state = APP_MENU
+	i.loadedMap.Generated = false
+	i.gameInfo = game.NewGameInfo()
 }
 
 // ShouldQuit returns true if APP_STATE is set to APP_CLOSE

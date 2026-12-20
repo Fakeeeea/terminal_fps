@@ -3,6 +3,7 @@ package graphics
 import (
 	"math"
 	"terminal_fps/game"
+	"time"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/color"
@@ -44,9 +45,11 @@ func getColorFromDist(tile game.Tile, dist float32) tcell.Color {
 		b = 0
 	case game.TILE_STONE,
 		game.STONE_SEEN:
-		r = 160
-		g = 0
-		b = 160
+		t := float64(time.Now().UnixMilli()) / 1000
+
+		r = float32(127 + 127*math.Sin(t))
+		g = float32(127 + 127*math.Sin(t+2*math.Pi/3))
+		b = float32(127 + 127*math.Sin(t+4*math.Pi/3))
 	default:
 		r = 255
 		g = 255
