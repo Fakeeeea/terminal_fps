@@ -23,7 +23,6 @@ func DrawWin(g game.GameInfo, p Pane) {
 
 	var getStart func(l string) int32 = func(l string) int32 { return sz.X/2 - int32(len(l))/2 }
 
-	//todo clearpane?
 	p.Screen.FillArea(int(p.pos.X)+1, int(p.pos.Y)+1, int(sz.X), int(sz.Y), ' ', style)
 	var winTxt = "Congrats! You win!"
 	p.Print(getStart(winTxt), startY, winTxt, style)

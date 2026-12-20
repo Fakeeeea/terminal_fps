@@ -5,6 +5,13 @@ import (
 	"terminal_fps/utilities"
 )
 
+// possible travel directions
+var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
+	{0, 2},
+	{2, 0},
+	{0, -2},
+	{-2, 0}}
+
 // GenerateMapL generates a Map of size s, with the farthest tile set to END
 func GenerateMapL(s utilities.Vec2i32) Map {
 	if s.X%2 == 0 {
@@ -32,8 +39,8 @@ func GenerateMapL(s utilities.Vec2i32) Map {
 	return out
 }
 
-// GenerateMapS generates a Map of size s, placing N stones around
-func GenerateMapS(s utilities.Vec2i32, n int32) Map {
+// GenerateMapS generates a Map of size s, placing N stones around. It also returns nPlaced, the number of stones placed.
+func GenerateMapS(s utilities.Vec2i32, n int32) (Map, int32) {
 	if s.X%2 == 0 {
 		s.X++
 	}
@@ -54,9 +61,9 @@ func GenerateMapS(s utilities.Vec2i32, n int32) Map {
 	out.primsGen(start)
 	out.genCleanup()
 
-	out.spawnStones(n, start)
+	var nPlaced int32 = out.spawnStones(n, start)
 
-	return out
+	return out, nPlaced
 }
 
 // initEmptyMap sets up a grid like structure inside of map, creating "air pockets" inside walls
@@ -97,12 +104,6 @@ func (m *Map) genCleanup() {
 func (m *Map) primsGen(p utilities.Vec2i32) {
 	var leaves []utilities.Vec2i32
 
-	var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
-		{0, 2},
-		{2, 0},
-		{0, -2},
-		{-2, 0}}
-
 	m.SetTile(p, TILE_VISITED_GEN)
 	m.updateLeavesSlice(&leaves, p)
 
@@ -113,13 +114,15 @@ func (m *Map) primsGen(p utilities.Vec2i32) {
 		leaves[leafIndex] = leaves[len(leaves)-1]
 		leaves = leaves[:len(leaves)-1]
 
-		rand.Shuffle(len(dirs), func(i, j int) {
-			dirs[i], dirs[j] = dirs[j], dirs[i]
+		shuffledDirs := dirs
+
+		rand.Shuffle(len(shuffledDirs), func(i, j int) {
+			shuffledDirs[i], shuffledDirs[j] = shuffledDirs[j], shuffledDirs[i]
 		})
 
-		for i := 0; i < 4; i++ {
-			var comingPos utilities.Vec2i32 = utilities.Add(leaf, dirs[i])
-			var wallToCarve utilities.Vec2i32 = utilities.Add(leaf, dirs[i].ScalarDiv(2))
+		for _, dir := range shuffledDirs {
+			var comingPos utilities.Vec2i32 = utilities.Add(leaf, dir)
+			var wallToCarve utilities.Vec2i32 = utilities.Add(leaf, dir.ScalarDiv(2))
 			if m.GetTile(comingPos) == TILE_VISITED_GEN {
 				m.SetTile(leaf, TILE_VISITED_GEN)
 				m.SetTile(wallToCarve, TILE_VISITED_GEN)
@@ -133,14 +136,8 @@ func (m *Map) primsGen(p utilities.Vec2i32) {
 
 // updateLeavesSlice adds the non-TILE_VISITED_GEN tiles surrounding p to leaves slice
 func (m *Map) updateLeavesSlice(leaves *[]utilities.Vec2i32, p utilities.Vec2i32) {
-	var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
-		{0, 2},
-		{2, 0},
-		{0, -2},
-		{-2, 0}}
-
-	for i := 0; i < 4; i++ {
-		var newPos utilities.Vec2i32 = utilities.Add(p, dirs[i])
+	for _, dir := range dirs {
+		var newPos utilities.Vec2i32 = utilities.Add(p, dir)
 		if m.IsWalkable(newPos) && m.GetTile(newPos) != AIR_SEEN {
 			*leaves = append(*leaves, newPos)
 			m.SetTile(newPos, AIR_SEEN)
@@ -150,13 +147,14 @@ func (m *Map) updateLeavesSlice(leaves *[]utilities.Vec2i32, p utilities.Vec2i32
 
 // spawnStones places n stones at dead ends through the map, avoiding starting position "p"
 // if dead ends count is lower than stones count, stones count is reduced to match dead ends count, -1
-func (m *Map) spawnStones(n int32, p utilities.Vec2i32) {
+// Returns number of placed stones
+func (m *Map) spawnStones(n int32, p utilities.Vec2i32) int32 {
 	// A dead end is any tile that has 3 non-walkable tiles around it.
 	// The only illegal position, if it is a dead-end, is the starting position.
 
 	var deadEnds []utilities.Vec2i32 = m.listDeadEnds()
 
-	if len(deadEnds) == int(n) {
+	if len(deadEnds) < int(n) {
 		n = int32(len(deadEnds)) - 1
 	}
 
@@ -167,6 +165,8 @@ func (m *Map) spawnStones(n int32, p utilities.Vec2i32) {
 		}
 		m.SetTile(newPos, TILE_STONE)
 	}
+
+	return n
 }
 
 // listDeadEnds returns a slice with the positions of all the various dead-ends.
@@ -185,16 +185,10 @@ func (m *Map) listDeadEnds() []utilities.Vec2i32 {
 func (m *Map) travelTileD(comingFrom utilities.Vec2i32, currentTile utilities.Vec2i32) []utilities.Vec2i32 {
 	var deadEnds []utilities.Vec2i32
 
-	var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
-		{0, 1},
-		{1, 0},
-		{0, -1},
-		{-1, 0}}
-
 	var hasTraveled bool = false
 
-	for i := 0; i < 4; i++ {
-		var newPos utilities.Vec2i32 = utilities.Add(currentTile, dirs[i])
+	for _, dir := range dirs {
+		var newPos utilities.Vec2i32 = utilities.Add(currentTile, dir.ScalarDiv(2))
 		if newPos == comingFrom {
 			continue
 		}
@@ -229,17 +223,11 @@ func (m *Map) findFarthestTile(p utilities.Vec2i32) utilities.Vec2i32 {
 // try to move in one direction and see the end result of length. if it's higher than
 // on other directions, store.
 func (m *Map) travelTileL(comingFrom utilities.Vec2i32, currentTile utilities.Vec2i32) (utilities.Vec2i32, int32) {
-	var dirs [4]utilities.Vec2i32 = [4]utilities.Vec2i32{
-		{0, 1},
-		{1, 0},
-		{0, -1},
-		{-1, 0}}
-
 	var maxTraveled int32 = int32(0)
 	var maxPos utilities.Vec2i32 = currentTile
 
-	for i := 0; i < 4; i++ {
-		var newPos utilities.Vec2i32 = utilities.Add(currentTile, dirs[i])
+	for _, dir := range dirs {
+		var newPos utilities.Vec2i32 = utilities.Add(currentTile, dir.ScalarDiv(2))
 		if newPos == comingFrom {
 			continue
 		}

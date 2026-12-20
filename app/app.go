@@ -214,6 +214,7 @@ func (i *Instance) Run() {
 
 		if i.gameInfo.FoundStones == i.gameInfo.TotalStones {
 			i.state = APP_WON
+			i.gameInfo.LogEnd()
 			return
 		}
 
@@ -288,7 +289,7 @@ func (i *Instance) HandleInput(ev *tcell.EventKey) {
 
 		if newState == APP_RUN {
 			//i.loadedMap = game.GenerateMapL(i.gameInfo.MazeSize)
-			i.loadedMap = game.GenerateMapS(i.gameInfo.MazeSize, i.gameInfo.TotalStones)
+			i.loadedMap, i.gameInfo.TotalStones = game.GenerateMapS(i.gameInfo.MazeSize, i.gameInfo.TotalStones)
 
 			i.gameInfo.LogStart()
 			i.gameInfo.MazeSize = utilities.Vec2i32{i.loadedMap.W, i.loadedMap.H}
