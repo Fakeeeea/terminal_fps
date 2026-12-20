@@ -97,10 +97,19 @@ func (m *Menu) HandleKey(ev *tcell.EventKey) (APP_STATE, bool) {
 	var n int32 = int32(len(m.widgets))
 
 	switch ev.Key() {
-	case tcell.KeyUp, tcell.KeyA:
+	case tcell.KeyUp:
 		m.focused = (m.focused - 1 + n) % n
 		return 0, false
-	case tcell.KeyDown, tcell.KeyS:
+	case tcell.KeyDown:
+		m.focused = (m.focused + 1) % n
+		return 0, false
+	}
+
+	switch ev.Str() {
+	case "w", "W":
+		m.focused = (m.focused - 1 + n) % n
+		return 0, false
+	case "s", "S":
 		m.focused = (m.focused + 1) % n
 		return 0, false
 	}

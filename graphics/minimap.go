@@ -7,19 +7,6 @@ import (
 	"github.com/gdamore/tcell/v3"
 )
 
-//{tcell.RuneULCorner, tcell.RuneTTee, tcell.RuneURCorner,
-//tcell.RuneLTee, tcell.RunePlus, tcell.RuneRTee,
-//tcell.RuneLLCorner, tcell.RuneBTee, tcell.RuneLRCorner}
-
-/*
-Minimap milestones:
-
-[100%] draw a full minimap - this in graphics tho
-[100%] show what was visited - maybe I have to store visited cells
-[75%] show what was seen, together with visited - or seen cells? AIR_SEEN tag
-
-*/
-
 // if up is 0001 = 1 = 0x1
 // and right is 0010 = 2 = 0x2
 // and down is 0100 = 4 = 0x4

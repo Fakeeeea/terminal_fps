@@ -9,35 +9,6 @@ import (
 	"github.com/gdamore/tcell/v3/color"
 )
 
-/*
-
-main idea:
-terminal fps; raycasted map.
-
--step 1: learn go
-
--step 2:
-implement core engine logic:
-camera, map, rendering
-
--step 3:
-implement secondary engine logic:
-maze generation, menu
-
--step 4:
-implement networking, connect to other players (pvp?), matchmaking (?)
-
-MILESTONES:
-[100%] Render a 3D-looking room
-[90%] Walk around the room
-[100%] Navigate a complete map
-[50%] Set game finish
-[50%] Generate mazes on the go
-[ ] Complete a playable match
-[ ] Connect two players
-[ ] Play a multiplayer match
-*/
-
 var instance app.Instance
 
 func main() {
