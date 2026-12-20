@@ -93,9 +93,9 @@ func (i *Instance) initPanes(c tcell.Screen) {
 	// note: -1s are to overlap
 	var minimapSize utilities.Vec2i32 = utilities.Vec2i32{17, 17}
 	var minimapPos utilities.Vec2i32 = utilities.Vec2i32{0, 0}
-	var infoSize utilities.Vec2i32 = utilities.Vec2i32{minimapSize.X, sy32 - minimapSize.Y - 1}
 	var infoPos utilities.Vec2i32 = utilities.Vec2i32{0, minimapSize.Y - 1}
-	var gameSize utilities.Vec2i32 = utilities.Vec2i32{sx32 - minimapSize.X - 1, sy32}
+	var infoSize utilities.Vec2i32 = utilities.Vec2i32{minimapSize.X, sy32 - infoPos.Y}
+	var gameSize utilities.Vec2i32 = utilities.Vec2i32{sx32 - minimapSize.X + 1, sy32}
 	var gamePos utilities.Vec2i32 = utilities.Vec2i32{minimapSize.X - 1, 0}
 
 	i.panes[PANE_MENU] = graphics.NewPane("mazegame",
@@ -154,9 +154,9 @@ func (i *Instance) ResizePanes(c tcell.Screen) {
 
 	// note: -1s are to overlap
 	var minimapSize utilities.Vec2i32 = utilities.Vec2i32{17, 17}
-	var infoSize utilities.Vec2i32 = utilities.Vec2i32{minimapSize.X, sy32 - minimapSize.Y - 1}
 	var infoPos utilities.Vec2i32 = utilities.Vec2i32{0, minimapSize.Y - 1}
-	var gameSize utilities.Vec2i32 = utilities.Vec2i32{sx32 - minimapSize.X - 1, sy32}
+	var infoSize utilities.Vec2i32 = utilities.Vec2i32{minimapSize.X, sy32 - infoPos.Y}
+	var gameSize utilities.Vec2i32 = utilities.Vec2i32{sx32 - minimapSize.X + 1, sy32}
 	var gamePos utilities.Vec2i32 = utilities.Vec2i32{minimapSize.X - 1, 0}
 
 	i.panes[PANE_MENU].SetRect(utilities.Vec2i32{sx32, sy32},
